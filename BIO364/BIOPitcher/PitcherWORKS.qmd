@@ -1,0 +1,50 @@
+---
+title: "Pitcher Plant Data"
+format: pdf
+editor: visual
+---
+
+## Graphs
+
+```{r}
+library(janitor)
+library(tidyverse)
+library(googlesheets4)
+```
+
+
+```{r}
+raw_pitcherdata <- "Pitcher Plant Data - Copy of Clean Data.csv"
+pitcher_data <- read_csv(raw_pitcherdata, locale=locale(encoding="latin1"))
+```
+
+```{r}
+ggplot(
+  data = pitcher_data,
+  mapping = aes(
+    x = Hymenoptera,
+    y = Diptera,
+    color = Species
+  )
+) + 
+  geom_point()
+```
+
+```{r}
+ggplot(
+  data = pitcher_data,
+  mapping = aes(
+    x = Height,
+    y = Width,
+    color = Species
+  )
+) + 
+  geom_point()
+```
+
+```{r}
+t.test(Hymenoptera ~ Species, data = pitcher_data, var.equal = TRUE)
+t.test(Diptera ~ Species, data = pitcher_data, var.equal = TRUE)
+```
+
+
