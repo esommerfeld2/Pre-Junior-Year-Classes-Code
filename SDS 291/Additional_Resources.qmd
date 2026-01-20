@@ -1,0 +1,291 @@
+---
+title: "Additional Code Used in Final Report"
+author: Ella Sommerfeld and Mars Ikeda
+bibliography: bike.bib
+format: pdf
+editor: source
+---
+## Creating Data Used In Report
+```{r}
+#Loading Packages
+
+library(tidyverse)
+library(janitor)
+library(dplyr)
+library(knitr)
+library(car)
+library(GGally)
+library(broom)        
+library(kableExtra)
+library(lattice)
+
+#Loading Data
+
+raw_bike <- "SeoulBikeData.csv"
+bike <- read_csv(raw_bike, locale=locale(encoding="latin1"))
+bike <- clean_names(bike)
+
+#Creating New Data Set
+
+bikes <- bike |> filter(hour == 18)
+bikes <- clean_names(bikes)
+bikes <- bikes|> filter(functioning_day== "Yes")
+```
+
+## Code Used to Determine Skew of Data
+
+```{r}
+#Boxplots for skew
+#Temp
+ggplot(
+  data= bikes,
+  mapping = aes(
+    x= temperature_c
+  )
+) + geom_boxplot()
+
+#Humid
+ggplot(
+  data= bikes,
+  mapping = aes(
+    x= humidity_percent
+  )
+) + geom_boxplot()
+
+#Wind
+ggplot(
+  data= bikes,
+  mapping = aes(
+    x= wind_speed_m_s
+  )
+) + geom_boxplot()
+
+#Vis
+ggplot(
+  data= bikes,
+  mapping = aes(
+    x= visibility_10m
+  )
+) + geom_boxplot()
+
+#Dew Point
+ggplot(
+  data= bikes,
+  mapping = aes(
+    x= dew_point_temperature_c
+  )
+) + geom_boxplot()
+
+#Solar
+ggplot(
+  data= bikes,
+  mapping = aes(
+    x= solar_radiation_mj_m2
+  )
+) + geom_boxplot()
+
+#Rain
+ggplot(
+  data= bikes,
+  mapping = aes(
+    x= rainfall_mm
+  )
+) + geom_boxplot()
+
+#Snow
+ggplot(
+  data= bikes,
+  mapping = aes(
+    x= snowfall_cm
+  )
+) + geom_boxplot()
+
+```
+
+## Additional Graphs Used for Exploratory Data Analysis
+
+```{r}
+#Scatterplot of Humditity v. Rented Bike Count
+
+ggplot(
+  data = bikes,
+  mapping = aes(
+    x = humidity_percent,
+    y = rented_bike_count,
+  )
+) + 
+  geom_point()
+```
+
+```{r}
+#Scatterplot of Wind Speed v. Rented Bike Count
+
+ggplot(
+  data = bikes,
+  mapping = aes(
+    x = wind_speed_m_s,
+    y = rented_bike_count,
+  )
+) + 
+  geom_point()
+```
+
+```{r}
+#Scatterplot of Visibility v. Rented Bike Count
+
+ggplot(
+  data = bikes,
+  mapping = aes(
+    x = visibility_10m,
+    y = rented_bike_count,
+  )
+) + 
+  geom_point()
+```
+
+```{r}
+#Scatterplot of Dew Point Temp v. Rented Bike Count
+
+ggplot(
+  data = bikes,
+  mapping = aes(
+    x = dew_point_temperature_c,
+    y = rented_bike_count,
+  )
+) + 
+  geom_point()
+```
+
+```{r}
+#Scatterplot of Solar Radiation
+
+ggplot(
+  data = bikes,
+  mapping = aes(
+    x = solar_radiation_mj_m2,
+    y = rented_bike_count,
+  )
+) + 
+  geom_point()
+```
+
+```{r}
+#Scatterplot of Rainfall v. Rented Bike Count
+
+ggplot(
+  data = bikes,
+  mapping = aes(
+    x = rainfall_mm,
+    y = rented_bike_count,
+  )
+) + 
+  geom_point()
+```
+
+```{r}
+#Scatterplot of Snowfall v. Rented Bike Count
+
+ggplot(
+  data = bikes,
+  mapping = aes(
+    x = snowfall_cm,
+    y = rented_bike_count,
+  )
+) + 
+  geom_point()
+```
+
+```{r}
+#Boxplot of Seasons
+
+ggplot(
+  data = bikes,
+  mapping = aes(
+    x = rented_bike_count,
+    color= seasons
+  )
+) + 
+  geom_boxplot()
+```
+
+```{r}
+#Boxplot for Holiday
+
+ggplot(
+  data = bikes,
+  mapping = aes(
+    x = rented_bike_count,
+    color= holiday
+  )
+) + 
+  geom_boxplot()
+```
+
+## Alternative Model and Conditions
+
+```{r}
+#Creating Model No binary
+
+SR_bike_full_model_nb <-lm(rented_bike_count ~ temperature_c + I(temperature_c^2) + wind_speed_m_s + visibility_10m + solar_radiation_mj_m2 + rainfall_mm + snowfall_cm + holiday, data = bikes)
+  
+#Running Stepwise Selection- No binary
+
+step(intercept_bike, scope = list(lower = intercept_bike, upper = SR_bike_full_model_nb), 
+      direction = "both")
+```
+
+```{r}
+#Stepwise Model
+
+step_lm_bike <- lm(rented_bike_count ~ temperature_c + visibility_10m + 
+                     I(temperature_c^2) + solar_radiation_mj_m2 + 
+                     rainfall_mm + holiday, data= bikes)
+#Checking Conditions on the Stepwise Model
+
+# extract resid
+
+   resid_lm_bike <- data.frame(residuals = step_lm_bike$residuals,
+   fitted = step_lm_bike$fitted.values)
+   resid_g <- data.frame(residuals = step_lm_bike$residuals)
+   gstep_lm_bike <- bikes |> mutate(resid = resid_g)
+   
+ # create resid plot Temperature
+   
+   gstep_lm_bike |> ggplot(aes(x = temperature_c, y = resid$residuals)) + 
+     geom_point() + 
+     geom_hline(yintercept = 0, col = "red") +
+     xlab("Temperature") + ylab("Residuals") + theme_bw(12)
+   
+# create resid plot Visibility
+   
+   gstep_lm_bike |> ggplot(aes(x = visibility_10m, y = resid$residuals)) + 
+     geom_point() + 
+     geom_hline(yintercept = 0, col = "red") +
+     xlab("Visibility") + ylab("Residuals") + theme_bw(12)
+   
+# create resid plot Temperature^2
+   
+   gstep_lm_bike |> ggplot(aes(x = I(temperature_c^2), y = resid$residuals)) + 
+     geom_point() + 
+     geom_hline(yintercept = 0, col = "red") +
+     xlab("Temperature^2") + ylab("Residuals") + theme_bw(12)
+   
+# create resid plot Solar Raditation
+   
+   gstep_lm_bike |> ggplot(aes(x = solar_radiation_mj_m2, y = resid$residuals)) + 
+     geom_point() + 
+     geom_hline(yintercept = 0, col = "red") +
+     xlab("Solar Raditation") + ylab("Residuals") + theme_bw(12)
+
+# create resid plot Rainfall
+   
+   gstep_lm_bike |> ggplot(aes(x = rainfall_mm, y = resid$residuals)) + 
+     geom_point() + 
+     geom_hline(yintercept = 0, col = "red") +
+     xlab("Rainfall") + ylab("Residuals") + theme_bw(12)
+   
+# QQ Plot
+qqnorm(resid(step_lm_bike)) 
+qqline(resid(step_lm_bike))
+```
+

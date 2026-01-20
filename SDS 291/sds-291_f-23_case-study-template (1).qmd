@@ -1,0 +1,100 @@
+---
+title: "[Your Informative Title Here]"
+author: "[your name here]"
+date: "Case Study [number here]: [the date goes here]"
+format: 
+  pdf:
+    geometry: 
+      - left=1in
+      - right=1in
+      - top=1in
+      - bottom=1in
+---
+
+_Your written short report should be the first thing your reader encounters in your case study document. While you may choose to label each of the required components/sections of the short report with its own header (see below for an example of creating a header in Quarto), you do not need to do so provided that all of the required information is included. Your report should be self-contained and written in such a way that a quantitatively inclined friend (who has taken or is taking SDS 291) could follow what you did without necessarily knowing anything about the 2000 presidential election otherwise._ 
+
+_As you write your report, you may wish to reference the guide to typesetting regression lines in Quarto using LaTeX (linked at the top of our class Moodle page), the Quarto help page for formatting documents using Markdown (), and the Quarto help page for customizing the output from executed code chunks._
+
+
+```{r}
+#| include: false
+
+# The written short report component of your case study should not have any visible R code, and the only R output that should be included are relevant plots and nicely formatted tables. Of course, this means that the R code to generate those figures/tables must be included *somewhere* in the Quarto .qmd document, but remain hidden from the reader! 
+#   We can accomplish this using chunk options, like the include: false option above.
+#   This tells Quarto to run and execute the code, but to exclude both the code and any associated output from the rendered PDF docuemnt.
+
+# Loading necessary packages
+library(tidyverse)
+library(Sleuth2)
+library(broom)        # for formatting regression tables: you may need to install this package, if you haven't already
+library(kableExtra)   # for creating nicely formatted tables in Quarto
+
+# Loading the case study data
+election <- Sleuth2::ex0825
+
+# Loading another dataset on wine consumption and heart disease mortality (deaths per 1000 individuals), just as an example
+wine <- Sleuth2::ex0823
+```
+
+### An example section heading
+
+_When you create plots for your case study report, the `echo: false` chunk option tells Quarto to include the final output of your R commands (in this case, a plot) in your rendered PDF *without* printing the underlying R commands that generated that plot._
+
+```{r}
+#| echo: false
+
+wine |> ggplot(aes(x = Wine, y = Mortality)) + geom_point() + ggtitle("Association between wine consumption and mortality rates.")
+```
+
+_When reporting the results of your regression analysis, I expect you to write out the equation for the population regression line of your main/final model(s). You do not need to write out the fitted regression line, but you should (at a minimum) provide a table summarizing the estimated coefficients of the model and their corresponding standard errors. A print-out from the `summary()` command or the `tidy()` command in the *broom* package alone is not sufficient._
+
+```{r}
+#| echo: false
+
+# Fitting the regression line for mean mortality as a function of wine consumption
+wine.lm <- lm(Mortality ~ Wine, data = wine)
+
+# Representing the regression table as a dataframe (i.e., tidying the summary() output)
+wine.lm.table <- wine.lm |> tidy()
+
+# Creating a nicely formatted table from the dataframe using the kable package
+#   You can find more information about this package here: https://haozhu233.github.io/kableExtra/awesome_table_in_pdf.pdf
+wine.lm.table |> kbl(col.names = c("Name for Col. 1", "Name for Col. 2", "Name for Col. 3", "Name for Col. 4", "Name for Col. 5"), align = "c", booktabs = T, linesep="") |> kable_classic(full_width = F, latex_options = c("HOLD_position"))
+```
+
+
+# R Appendix
+
+_Copy and paste all code that you used for your case study into one chunk at the end of your written report. Before submitting your case study, take one final look at the R Appendix and make sure that all code is clearly visible. If you see a line running off the side of the PDF, please split the code over multiple lines using a linebreak._
+
+```{r}
+#| message: FALSE
+#| warning: FALSE
+
+# Loading necessary packages
+library(tidyverse)
+library(Sleuth2)
+library(broom)        
+library(kableExtra)   
+
+# Loading the case study data
+election <- Sleuth2::ex0825
+
+# Loading another dataset on wine consumption and heart disease mortality
+wine <- Sleuth2::ex0823
+
+# Creating a scatterplot for the relationship between mortality and wine consumption
+wine |> ggplot(aes(x = Wine, y = Mortality)) + geom_point() + 
+  ggtitle("Association between wine consumption and mortality rates.")
+
+# Fitting and summarizing the regression line for mean mortality 
+# as a function of wine consumption
+wine.lm <- lm(Mortality ~ Wine, data = wine)
+wine.lm.table <- wine.lm |> tidy()
+wine.lm.table |> kbl(col.names = c("Name for Col. 1", "Name for Col. 2", 
+                                   "Name for Col. 3", "Name for Col. 4", 
+                                   "Name for Col. 5"), 
+                     align = "c", booktabs = T, linesep="") |> 
+  kable_classic(full_width = F, latex_options = c("HOLD_position"))
+```
+

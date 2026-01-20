@@ -1,0 +1,320 @@
+---
+title: "Did the Format of the Palm Beach County, Florida Election Ballet Effect the Election Ouctcome?"
+author: "Ella Sommerfeld"
+date: "Case Study One: October 07 2023"
+format: 
+  pdf:
+    geometry: 
+      - left=1in
+      - right=1in
+      - top=1in
+      - bottom=1in
+---
+
+### Introduction
+The 2000 presidential election in the United States was a tight race that hinged on one state, Florida. The two primary candidates were Al Gore for the democrat party and George Bush for the republican party. The reports from the night of the election and the following days often swung between reporting Al Gore as the winner and then recanting that statement and predicting George W. Bush. In Palm Beach County, Florida democratic voters complained that the ballot was confusing and favored George Bush. The layout was staggered with George Bush as the first listed candidate on the left and the first punch, Pat Buchanan as the first listed candidate on the right and the second punch, and Al Gore as the second candidate on the left and the third punch. The punches were where you punched the ballot in order to indicate your vote. Many people believed that voters saw Bush as first and punched the second hole for Al Gore, believing as he was listed second on the left, he was the second punch. In reality these voters were voting for Buchanan. There is reason to believe that this ballot increased the number of votes for Buchanan on accident and caused Al Gore to loose large amounts of votes. It is important to investigate if the layout of the ballot actually impacted the presidential election and who one the election.
+
+### Description of data
+
+```{r}
+#| include: false
+#Library Packages and Get Data
+library(tidyverse)
+library(Sleuth2)
+library(broom)    
+library(kableExtra)
+election <- Sleuth2::ex0825
+
+#Filter out Palm Beach
+elec <- election |>
+  filter(Buchanan2000 < 3000)
+# Summary Statistics for Buchanan
+elec |> summarize(n = n(), 
+                  mean(Buchanan2000, trim = 0, na.rm = FALSE),
+                  median(Buchanan2000, na.rm = FALSE))
+
+#Summary Statistics for Bush
+elec |> summarize(n = n(), 
+                  mean(Bush2000, trim = 0, na.rm = FALSE),
+                  median(Bush2000, na.rm = FALSE))
+
+```
+
+```{r}
+#| echo: false
+#scatterplot
+ggplot(
+  data = elec,
+  mapping = aes(
+    x = Bush2000,
+    y= Buchanan2000
+  )
+) +
+  geom_point()
+
+```
+
+There is a strong postive linear realtionship between votes for Bush in the 2000 election and votes for Buchanan in the 2000 election. There seems to be an outlier which was a high number of votes for Bush but not as many as expected for Buchanan. The votes for Bush seem to be right-skewed with a median of 18300 votes and an average of 41700 votes. Buchanan's votes are right-skewed with a median of 111 votes and an average of 211 votes.
+
+### Final Model
+
+```{r}
+#| include: false
+#Regaular Model Lm
+lm_elec <- lm(Buchanan2000 ~ Bush2000, data= elec)
+
+#Regular Model Residual Gathering
+resid_elecr <- data.frame(residuals = lm_elec$residuals,
+   fitted = lm_elec$fitted.values)
+
+#Regular Model Residual Plot
+   resid_elecr |> ggplot(aes(x = fitted, y = residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("Fitted Values") + ylab("Residuals") + theme_bw(12)
+
+```
+```{r}
+#| include: false
+#Regular Model QQ-Plot Plot
+qqnorm(resid(lm_elec)) 
+qqline(resid(lm_elec))
+```
+
+```{r}
+#| include: false
+#Transformation One Model Lm
+lm_elec1 <- lm(I(Buchanan2000^2) ~ Bush2000, data= elec)
+
+#Transformation One Model Residual Gathering
+resid_elec1 <- data.frame(residuals = lm_elec1$residuals,
+   fitted = lm_elec1$fitted.values)
+
+#Transformation One Model Residual Plot
+   resid_elec1 |> ggplot(aes(x = fitted, y = residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("Fitted Values") + ylab("Residuals") + theme_bw(12)
+
+```
+```{r}
+#| include: false
+#Transformation One Model QQ-Plot Plot
+qqnorm(resid(lm_elec1)) 
+qqline(resid(lm_elec1))
+```
+
+```{r}
+#| include: false
+#Transformation Two Model Lm
+lm_elec2 <- lm(I(Buchanan2000^3) ~ Bush2000, data= elec)
+
+#Transformation Two Model Residual Gathering
+resid_elec2 <- data.frame(residuals = lm_elec2$residuals,
+   fitted = lm_elec2$fitted.values)
+
+#Transformation Two Model Residual Plot
+   resid_elec2 |> ggplot(aes(x = fitted, y = residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("Fitted Values") + ylab("Residuals") + theme_bw(12)
+
+```
+```{r}
+#| include: false
+#Transformation Two Model QQ-Plot Plot
+qqnorm(resid(lm_elec2)) 
+qqline(resid(lm_elec2))
+```
+
+```{r}
+#| include: false
+#Transformation Three Model Lm
+lm_elec3 <- lm(Buchanan2000 ~ I(sqrt(Bush2000)), data= elec)
+
+#Transformation Three Model Residual Gathering
+resid_elec3 <- data.frame(residuals = lm_elec3$residuals,
+   fitted = lm_elec3$fitted.values)
+
+#Transformation Three Model Residual Plot
+   resid_elec3 |> ggplot(aes(x = fitted, y = residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("Fitted Values") + ylab("Residuals") + theme_bw(12)
+
+```
+```{r}
+#| include: false
+#Transformation Three Model QQ-Plot Plot
+qqnorm(resid(lm_elec3)) 
+qqline(resid(lm_elec3))
+```
+
+```{r}
+#| include: false
+#Transformation Four Model Lm
+lm_elec4 <- lm(I(log(Buchanan2000)) ~ Bush2000, data= elec)
+
+#Transformation Four Model Residual Gathering
+resid_elec4 <- data.frame(residuals = lm_elec4$residuals,
+   fitted = lm_elec4$fitted.values)
+
+#Transformation Four Model Residual Plot
+   resid_elec4 |> ggplot(aes(x = fitted, y = residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("Fitted Values") + ylab("Residuals") + theme_bw(12)
+
+```
+```{r}
+#| include: false
+#Transformation Four Model QQ-Plot Plot
+qqnorm(resid(lm_elec4)) 
+qqline(resid(lm_elec4))
+```
+The population model is $E[buchanan|bush] = \beta_0 + \beta_1bush$
+Where buchanan is equal to the number of votes Buchanan got in the 2000 presidential election and bush is equal to the number of votes Bush in the 2000 presidential election.
+
+```{r}
+#| echo: false
+#Cleaning up Data
+lm_elec_table <- lm_elec |> tidy()
+#Making Table
+lm_elec_table |> kbl(col.names = c("", "Coefficients", "Std. Error", "t-value", "p-value"), align = "c", booktabs = T, linesep="") |> kable_classic(full_width = F, latex_options = c("HOLD_position"))
+```
+
+```{r}
+#| include: false
+#Prediction Interval
+predict(lm_elec, newdata = data.frame(Bush2000 = 152846), interval = "prediction", level = 0.95)
+```
+
+The table shows the coeficents for the values of $\beta_0$ and $\beta_1$ as well as their corresponding standard errors.
+The 95% prediction interval for the 152,846 votes Bush recieved in Palm Beach County, Florida shows that the number of votes for Buchanan should be between 365 votes and 831 votes. The actual number of votes Buchanan received was 3,407 which is far above our interval. Based on our interval and assuming that Buchanan's count does include a number of votes that intended to be for Gore it can be assumed that 2,576 votes to about 3,042 votes were actually intended for Gore.
+
+### Conclusions
+
+In the 2000 election there was an unusual amount of votes for Buchanan in Palm Beach County, Florida. Based on a 95% prediction interval the number of votes the model predicts for Buchanan is significantly smaller than the actual number he received. If we assume that some Buchanan voters did mean to vote for Gore we would expect around 2,576 to 3,042 more votes than Gore actually received. As the race came down to Bush gaining 400 more votes than Gore in Florida it can be assumed that the race outcome could have changed if the Palm Beach County, Florida ballot was changed, assuming that the Buchanan voters did mean to vote for Gore. 
+There are some limitations to this model. This applies to counties in Florida so we have to assume that Palm Beach County has similar voting patterns to it's surrounding area. As this data isn't compared to Palm Beach County it could be over-estimating or under-estimating how this county actually behaves.
+All tested models violated the equal variance condition including the model chosen for this test. The residual plot shows that the model is better at predicting smaller values than larger ones. As Palm Beach County is a slightly large value, it had on average more votes for Bush than other counties, this is even more concerning.
+Overall there was an unusually large amount of votes for Buchanan in Palm Beach County, and as shown by the model it can be assumed that a large amount of his votes were probably intended for Gore.
+
+### R Appendix
+
+```{r}
+#Library Packages and Get Data
+library(tidyverse)
+library(Sleuth2)
+library(broom)    
+library(kableExtra)
+election <- Sleuth2::ex0825
+
+#Filter out Palm Beach
+elec <- election |>
+  filter(Buchanan2000 < 3000)
+
+# Summary Statistics for Buchanan
+elec |> summarize(n = n(), 
+                  mean(Buchanan2000, trim = 0, na.rm = FALSE),
+                  median(Buchanan2000, na.rm = FALSE))
+
+#Summary Statistics for Bush
+elec |> summarize(n = n(), 
+                  mean(Bush2000, trim = 0, na.rm = FALSE),
+                  median(Bush2000, na.rm = FALSE))
+
+#scatterplot
+ggplot(
+  data = elec,
+  mapping = aes(
+    x = Bush2000,
+    y= Buchanan2000
+  )
+) +
+  geom_point()
+
+#Regaular Model Lm
+lm_elec <- lm(Buchanan2000 ~ Bush2000, data= elec)
+
+#Regular Model Residual Gathering
+resid_elecr <- data.frame(residuals = lm_elec$residuals,
+   fitted = lm_elec$fitted.values)
+
+#Regular Model Residual Plot
+   resid_elecr |> ggplot(aes(x = fitted, y = residuals)) + geom_point() +
+     geom_hline(yintercept = 0, col = "red") +
+xlab("Fitted Values") + ylab("Residuals") + theme_bw(12)
+
+#Regular Model QQ-Plot Plot
+qqnorm(resid(lm_elec)) 
+qqline(resid(lm_elec))
+
+#Transformation One Model Lm
+lm_elec1 <- lm(I(Buchanan2000^2) ~ Bush2000, data= elec)
+
+#Transformation One Model Residual Gathering
+resid_elec1 <- data.frame(residuals = lm_elec1$residuals,
+   fitted = lm_elec1$fitted.values)
+
+#Transformation One Model Residual Plot
+   resid_elec1 |> ggplot(aes(x = fitted, y = residuals)) + geom_point() +
+     geom_hline(yintercept = 0, col = "red") +
+xlab("Fitted Values") + ylab("Residuals") + theme_bw(12)
+
+#Transformation One Model QQ-Plot Plot
+qqnorm(resid(lm_elec1)) 
+qqline(resid(lm_elec1))
+
+#Transformation Two Model Lm
+lm_elec2 <- lm(I(Buchanan2000^3) ~ Bush2000, data= elec)
+
+#Transformation Two Model Residual Gathering
+resid_elec2 <- data.frame(residuals = lm_elec2$residuals,
+   fitted = lm_elec2$fitted.values)
+
+#Transformation Two Model Residual Plot
+   resid_elec2 |> ggplot(aes(x = fitted, y = residuals)) + geom_point() +
+     geom_hline(yintercept = 0, col = "red") +
+xlab("Fitted Values") + ylab("Residuals") + theme_bw(12)
+
+#| include: false
+#Transformation Two Model QQ-Plot Plot
+qqnorm(resid(lm_elec2)) 
+qqline(resid(lm_elec2))
+
+#| include: false
+#Transformation Three Model Lm
+lm_elec3 <- lm(Buchanan2000 ~ I(sqrt(Bush2000)), data= elec)
+
+#Transformation Three Model Residual Gathering
+resid_elec3 <- data.frame(residuals = lm_elec3$residuals,
+   fitted = lm_elec3$fitted.values)
+
+#Transformation Three Model Residual Plot
+   resid_elec3 |> ggplot(aes(x = fitted, y = residuals)) + geom_point() +
+     geom_hline(yintercept = 0, col = "red") +
+xlab("Fitted Values") + ylab("Residuals") + theme_bw(12)
+
+#| include: false
+#Transformation Three Model QQ-Plot Plot
+qqnorm(resid(lm_elec3)) 
+qqline(resid(lm_elec3))
+
+#Transformation Four Model Lm
+lm_elec4 <- lm(I(log(Buchanan2000)) ~ Bush2000, data= elec)
+
+#Transformation Four Model Residual Gathering
+resid_elec4 <- data.frame(residuals = lm_elec4$residuals,
+   fitted = lm_elec4$fitted.values)
+
+#Transformation Four Model Residual Plot
+   resid_elec4 |> ggplot(aes(x = fitted, y = residuals)) + geom_point() +
+     geom_hline(yintercept = 0, col = "red") +
+xlab("Fitted Values") + ylab("Residuals") + theme_bw(12)
+
+#Transformation Four Model QQ-Plot Plot
+qqnorm(resid(lm_elec4)) 
+qqline(resid(lm_elec4))
+
+#Cleaning up Data
+lm_elec_table <- lm_elec |> tidy()
+
+#Making Table
+lm_elec_table |> kbl(col.names = c("", "Coefficients", "Std. Error", "t-value", "p-value"), align = "c", booktabs = T, linesep="") |>
+  kable_classic(full_width = F, latex_options = c("HOLD_position"))
+
+#Prediction Interval
+predict(lm_elec, newdata = data.frame(Bush2000 = 152846), interval = "prediction", 
+        level = 0.95)
+```
+

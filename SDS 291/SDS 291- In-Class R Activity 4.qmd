@@ -1,0 +1,124 @@
+---
+title: "SDS 291: In-Class R Activity 4"
+author: "Ella Sommerfeld"
+date: "Due Date: October 22, 2023"
+format: 
+  pdf:
+    geometry: 
+      - left=1in
+      - right=1in
+      - top=1in
+      - bottom=1in
+---
+
+```{r}
+#| include: false
+
+# Unpacking our tools and equipment
+library(tidyverse)
+library(palmerpenguins) 
+library(broom)
+
+# If you do not already have the following package installed, you may need to 
+# first type install.packages(moderndive) directly into the R console.
+# You will only ever need to do so once.
+library(moderndive) 
+
+```
+
+
+```{r}
+# Getting our first glimpse of the Palmer Penguins data
+penguins |> glimpse()
+```
+
+
+#### Question 1: Create a scatterplot summarizing the relationship between bill depth (in mm; the response variable) and bill length (in mm; the explanatory variable) for 344 penguins in Antarctica. Write one to two sentences commenting on this relationship, paying particular attention to the form, direction, and strength of the association. 
+
+```{r}
+#get data
+penguins <- penguins
+#scatterplot
+ggplot(
+  data = penguins,
+  mapping = aes(
+    x = bill_length_mm,
+    y= bill_depth_mm
+  )
+) +
+  geom_point()
+```
+
+Overall there seems to be a weak positive linear relationship. But there seems to be two clumps of data. Both clumps are somewhat strong positive linear relationships. One starts at a higher bill depth and one starts at a lower bill depth.
+
+## Fitting and Visualizing a Parallel Slopes Model in R
+
+Suppose that we also want to understand how the species of penguin---classified as Adelie, Chinstrap, and Gentoo---factors into the bill length/bill depth association. We will start by considering a parallel slopes model, which assumes that the relationship between bill length and bill depth is the same within each species of penguin.
+
+#### Question 2: Write out the form of the population regression equation that you'd like to fit, taking Gentoo penguins to be the "reference" level for species.
+
+$\widehat{y} = \beta_0 + \beta_1(length) + \beta_2(adelie) + \beta_3(chinstrap)$
+Where $\widehat{y}$ is equal to bill depth, length is equal to bill length, adelie is equal to if the penguin is an Adelie penguin and chinstrap is equal to if the penguin is a Chinstrap penguin.
+
+#### Question 3: Fit the model that you wrote down in Question 2 in R. What is your fitted regression line? How would you interpret each of the slope coefficients?
+
+```{r}
+# Reference level
+penguins$species <- relevel(penguins$species, ref = "Gentoo")
+table(penguins$species)
+#Linear Regression
+lm_penguins <- lm(bill_depth_mm ~ bill_length_mm + species, data= penguins)
+summary(lm_penguins)
+```
+
+$\widehat{y} = 5.486 + 0.200(length) + 5.106(adelie) + 3.173(chinstrap)$
+Where $\widehat{y}$ is equal to bill depth, length is equal to bill length, adelie is equal to if the penguin is an Adelie penguin and chinstrap is equal to if the penguin is a Chinstrap penguin.
+For a one mm increase in bill length on average there is a .2 mm increase in bill depth for all penguins. An Adelie penguin on average has a bill depth 5.106 mm larger than a Gentoo penguin. A Chinstrap penguin has on average a 3.173 mm larger bill depth than a Gentoo penguin.
+
+#### Question 4: How does the slope for bill length compare to what you expected to see? What do you think might explain this?
+
+The slope for the bill length seems a lot smaller than expected. This might be because it is still taking into account all the penguin species when creating an average slope that can be used on all separate species. The slope is still impacted by all three species making it less steep than you would expect.
+
+#### Question 5: Recreate the scatter plot of bill depth and bill length, this time coloring each point according to the penguin's species, and use `geom_parallel_slopes()` in the moderndive package to add the fitted regression line for each penguin subpopulation. Write one to two sentences summarizing what you observe.
+
+```{r}
+#scatterplot
+penguins |> ggplot(aes(
+  x= bill_length_mm, y= bill_depth_mm, color= factor(species))) + geom_point() + geom_parallel_slopes(se= FALSE)
+```
+
+Each penguin species has a somewhat strong positive linear relationship. The Gentoo penguins have the lowest average bill depth, and the Chinstrap and Adelie penguins seem to have around the same average bill depth but Chinstrap penguins have on average a larger bill length.
+
+## Fitting and Visualizing an Interaction Model in R
+
+As an alternative to our **parallel slopes model**, we may wish to permit the relationship between bill length and bill depth to vary across the different species of penguin, i.e., we may want to consider whether penguin species is an effect modifier of the bill length/bill depth relationship.
+
+#### Question 6: Fit the appropriate interaction model in R and write down the form of the final fitted regression equation.
+
+```{r}
+#linear regression
+lm_penguinsem <-lm(bill_depth_mm ~ bill_length_mm * species, data= penguins)
+summary(lm_penguinsem)
+```
+
+$\widehat{y} = 5.251 + 0.205(length) + 6.158(adelie) + 2.318(chinstrap) - 0.026(length)(adelie) + 0.017(length)(chinstrap)$
+
+Where $\widehat{y}$ is equal to bill depth, length is equal to bill length, adelie is equal to if the penguin is an Adelie penguin and chinstrap is equal to if the penguin is a Chinstrap penguin.
+
+#### Question 7: Using your fitted regression line, estimate and interpret the slope for bill length in each of the three penguin species.
+For Gentoo penguins:
+The slope is equal to 0.205. So a one mm increase in bill length would equal on average a 0.205 mm increase in bill depth for Gentoo penguins.
+For Adelie penguins:
+The slope is equal to 0.205 - 0.026= 0.179. So a one mm increase in bill length would equal on average a 0.179 mm increase in bill depth for Adelie penguins.
+For Chinstrap penguins:
+The slope is equal to 0.205+ 0.017= 0.222. So a one mm increase in bill length would eqaul on average a 0.222 mm increase in bill depth for Chinstrap penguins
+
+#### Question 8:  Recreate the scatter plot of bill depth and bill length, colored according to each penguin's species, and use `geom_smooth()` to add the fitted regression line for each penguin subpopulation. 
+
+```{r}
+#scatterplot
+penguins |> ggplot(aes(
+  x= bill_length_mm, y= bill_depth_mm, color= factor(species))) + geom_point() + geom_smooth(method = "lm", se= FALSE)
+```
+
+

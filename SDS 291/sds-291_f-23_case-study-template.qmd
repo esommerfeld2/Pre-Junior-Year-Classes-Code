@@ -1,0 +1,306 @@
+---
+title: "Does an Increase in Pollution Lead to Significantly Higher Mortality Rates?"
+author: "Ella Sommerfeld"
+date: "11 6 2023"
+format: 
+  pdf:
+    geometry: 
+      - left=1in
+      - right=1in
+      - top=1in
+      - bottom=1in
+---
+
+### Introduction
+
+In an effort to try to understand if reducing pollution would help reduce mortality rates (in deaths per 100,000 residents) data on pollution and socioeconomic factors were gather in 60 cities across the United States from 1959-1961. Pollution was measured for both nitrogen oxides and sulfur oxides in tons emitted per day per square kilometer with a factor added in for SMA dimension and exposure. The socioeconomic factors that were measured were the median number of school years completed and percent of the population that is non-white. Precipitation in the area was also tracked. 
+
+### Description of Data
+
+```{r}
+#| include: false
+library(GGally)
+library(tidyverse)
+library(Sleuth2)
+library(broom)        
+library(kableExtra)
+library(lattice)
+mort <- Sleuth2::ex1123
+```
+
+```{r}
+#| echo: false
+mort[,-1] |> ggpairs()
+```
+
+There is a weak positive linear relationship between nitrogen pollution and mortality with some outliers for the sixty cities. For sulfur pollution and mortality, a weak positive linear relationship is seen for the sixty cities. Additionally mortality seems to have a weak positive linear relationship with precipitation and percent of the population that is non-white. Mortality also has a weak negative linear relationship with median years of education completed. 
+
+### Final Model
+
+In order to conclude if nitrogen and sulfur pollution have a significant effect on mortality two regression models were constructed. The first model did not factor in pollution with socioeconomic factors. All conditions were met, for all variables.
+The population model was: $E[mortality|nonwhite, education, precipitation] = \beta_0 + \beta_1nonwhite + \beta_2education + \beta_3precipitation$
+Where nonwhite represents the percent of the population that is nonwhite, education represents the median years of school completed and precipitation represents the mean annual precipitation. 
+The table for this regression model shows the corresponding slopes for $\beta_0$, $\beta_1$, $\beta_2$, and $\beta_3$.
+
+```{r}
+#| echo: false
+nopoll <- lm(Mort ~ Precip + Educ + Nonwhite, data= mort)
+#Cleaning up Data
+nopoll_table <- nopoll |> tidy()
+#Making Table
+nopoll_table |> kbl(col.names = c("", "Coefficients", "Std. Error", "t-value", "p-value"), align = "c", booktabs = T, linesep="") |> kable_classic(full_width = F, latex_options = c("HOLD_position"))
+```
+
+The second model that was constructed included both the variables in the first model and nitrogen and sulfur pollution as explanatory variables. The sulfur pollution variable was transformed to be $1/(sulfur^2)$ All conditions were met, for all variables.
+The population model was: $E[mortality|nonwhite, education, precipitation, sulfur, nitrogen] = \beta_0 + \beta_1nonwhite + \beta_2education + \beta_3precipitation + \beta_4(1/sulfur^2) + \beta_5nitrogen$
+Where nonwhite represents the percent of the population that is nonwhite, education represents the median years of school completed, precipitation represents the mean annual precipitation, nitrogen represents the amount of nitrogen pollution, and sulfur represents the amount of sulfur pollution.
+The table for this regression model shows the corresponding slopes for $\beta_0$, $\beta_1$, $\beta_2$, $\beta_3$, $\beta_4$, and $\beta_5$.
+
+```{r}
+#| echo: false
+final_poll <- lm(Mort ~ NOx + I(1/(SO2^2)) + Precip + Educ + Nonwhite, data= mort)
+#Cleaning up Data
+poll_table <- final_poll |> tidy()
+#Making Table
+poll_table |> kbl(col.names = c("", "Coefficients", "Std. Error", "t-value", "p-value"), align = "c", booktabs = T, linesep="") |> kable_classic(full_width = F, latex_options = c("HOLD_position"))
+```
+
+To compare these models a nested f test is needed. The p-value from this result (0.0387) is less than an alpha level of 0.05 meaning that the slopes $\beta_4$ and $\beta_5$ are significant. Therefore, mortality is associated with at least one of the pollution factors after socioeconomic factors are accounted for. 
+
+### Conclusion
+
+After socioeconomic factors are accounted for mortality rates are associated with at least one of the pollution factors. The data supports the idea that reduction in pollution could lead to decreased mortality. However, this data came from 1959-1961 so it is quiet outdated and current trends could certainty be different from the past. Additionally while many confounding variables were measured and accounted for, there could be outside confounding variables accounting for this decrease in mortality that were not measured. So, while it is likely it is not certain mortality will be reduced if pollution is reduced.
+
+### R Appendix
+
+```{r}
+#Loading necessary packages
+library(tidyverse)
+library(Sleuth2)
+library(broom)        
+library(kableExtra)
+library(GGally)
+library(lattice)
+
+#Reading in and saving the data
+mort <- Sleuth2::ex1123
+
+#scatterplot nitrogen
+n <- ggplot(
+  data = mort,
+  mapping = aes(
+    x = NOx,
+    y= Mort
+  )
+) +
+  geom_point()
+
+#Labels for graph
+n <- n + scale_y_continuous(name= "Mortality")
+n <- n + scale_x_continuous(name= "Nitrogen Pollution")
+n
+
+#scatterplot sulfur
+s <- ggplot(
+  data = mort,
+  mapping = aes(
+    x = SO2,
+    y= Mort
+  )
+) +
+  geom_point()
+
+#Labels for graph
+s <- s + scale_y_continuous(name= "Mortality")
+s <- s + scale_x_continuous(name= "Sulfur Pollution")
+s
+
+#Overall scatterplots
+mort[,-1] |> ggpairs()
+
+#linear regression without pollution
+nopoll <- lm(Mort ~ Precip + Educ + Nonwhite, data= mort)
+#conditions for lm without pollution
+ # extract resid
+   resid_nopoll <- data.frame(residuals = nopoll$residuals,
+   fitted = nopoll$fitted.values)
+   resid_g <- data.frame(residuals = nopoll$residuals)
+   gmort <- mort |> mutate(resid = resid_g)
+   # create resid plot fitted
+   resid_nopoll |> ggplot(aes(x = fitted, y = residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("Fitted Values") + ylab("Residuals") + theme_bw(12)
+   
+  # create resid plot Educ
+   gmort |> ggplot(aes(x = Educ, y = resid$residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("Education") + ylab("Residuals") + theme_bw(12)
+   
+   # create resid plot Nonwhite
+   gmort |> ggplot(aes(x = Nonwhite, y = resid$residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("Nonwhite") + ylab("Residuals") + theme_bw(12)
+   
+    # create resid plot Precip
+   gmort |> ggplot(aes(x = Precip, y = resid$residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("Precip") + ylab("Residuals") + theme_bw(12)
+   
+    # qq plot
+   qqnorm(resid(nopoll)) 
+   qqline(resid(nopoll))
+
+#linear regression with pollution
+poll <- lm(Mort ~ NOx + SO2 + Precip + Educ + Nonwhite, data= mort)
+
+#conditions for lm with pollution
+ # extract resid
+   resid_poll <- data.frame(residuals = poll$residuals,
+   fitted = poll$fitted.values)
+   resid_gp <- data.frame(residuals = poll$residuals)
+   gmortp <- mort |> mutate(resid = resid_gp)
+   # create resid plot
+   resid_poll |> ggplot(aes(x = fitted, y = residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("Fitted Values") + ylab("Residuals") + theme_bw(12)
+   
+    # create resid plot NOx
+   gmortp |> ggplot(aes(x = NOx, y = resid$residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("NOx") + ylab("Residuals") + theme_bw(12)
+   
+   # create resid plot SO2
+   gmortp |> ggplot(aes(x = SO2, y = resid$residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("SO2") + ylab("Residuals") + theme_bw(12)
+   
+    # create resid plot Educ
+   gmortp |> ggplot(aes(x = Educ, y = resid$residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("Education") + ylab("Residuals") + theme_bw(12)
+   
+   # create resid plot Nonwhite
+   gmortp |> ggplot(aes(x = Nonwhite, y = resid$residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("Nonwhite") + ylab("Residuals") + theme_bw(12)
+   
+    # create resid plot Precip
+   gmortp |> ggplot(aes(x = Precip, y = resid$residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("Precip") + ylab("Residuals") + theme_bw(12)
+   
+   # qq plot
+   qqnorm(resid(poll)) 
+   qqline(resid(poll))
+   
+#transformation 1
+logpoll <- lm(I(log(Mort)) ~ NOx + SO2 + Precip + Educ + Nonwhite, data= mort)
+ # extract resid
+   resid_logpoll <- data.frame(residuals = logpoll$residuals,
+   fitted = logpoll$fitted.values)
+   logpollr <- data.frame(residuals = logpoll$residuals)
+   tmort1 <- mort |> mutate(resid = logpollr)
+   # create resid plot
+   resid_logpoll |> ggplot(aes(x = fitted, y = residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("Fitted Values") + ylab("Residuals") + theme_bw(12)
+   
+ # create resid plot SO2
+   tmort1 |> ggplot(aes(x = SO2, y = resid$residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("SO2") + ylab("Residuals") + theme_bw(12)
+   
+#transformation 2
+logpoll2 <- lm(I(log(Mort)) ~ NOx + I(log(SO2)) + Precip + Educ + Nonwhite, data= mort)
+ # extract resid
+   resid_logpoll2 <- data.frame(residuals = logpoll2$residuals,
+   fitted = logpoll2$fitted.values)
+   logpoll2r <- data.frame(residuals = logpoll2$residuals)
+   tmort2 <- mort |> mutate(resid = logpoll2r)
+   # create resid plot
+   resid_logpoll2 |> ggplot(aes(x = fitted, y = residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("Fitted Values") + ylab("Residuals") + theme_bw(12)
+   
+ # create resid plot SO2
+   tmort2 |> ggplot(aes(x = SO2, y = resid$residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("SO2") + ylab("Residuals") + theme_bw(12)
+   
+#transformation 3
+pollt3 <- lm(Mort ~ NOx + I(1/SO2) + Precip + Educ + Nonwhite, data= mort)
+ # extract resid
+   resid_pollt3 <- data.frame(residuals = pollt3$residuals,
+   fitted = pollt3$fitted.values)
+   pollrt <- data.frame(residuals = pollt3$residuals)
+   tmort3 <- mort |> mutate(resid = pollrt)
+   # create resid plot
+   resid_pollt3 |> ggplot(aes(x = fitted, y = residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("Fitted Values") + ylab("Residuals") + theme_bw(12)
+   
+ # create resid plot SO2
+   tmort3 |> ggplot(aes(x = SO2, y = resid$residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("SO2") + ylab("Residuals") + theme_bw(12)
+   
+#transformation 4
+final_poll <- lm(Mort ~ NOx + I(1/(SO2^2)) + Precip + Educ + Nonwhite, data= mort)
+ # extract resid
+   resid_fpoll <- data.frame(residuals = final_poll$residuals,
+   fitted = final_poll$fitted.values)
+   pollrf <- data.frame(residuals = resid_fpoll$residuals)
+   tmort4 <- mort |> mutate(resid = pollrf)
+   # create resid plot
+   resid_fpoll |> ggplot(aes(x = fitted, y = residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("Fitted Values") + ylab("Residuals") + theme_bw(12)
+   
+ # create resid plot SO2
+   tmort4 |> ggplot(aes(x = SO2, y = resid$residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("SO2") + ylab("Residuals") + theme_bw(12)
+   
+#transformation 5
+final_poll2 <- lm(Mort ~ NOx + I(1/(SO2^3)) + Precip + Educ + Nonwhite, data= mort)
+ # extract resid
+   resid_fpoll2 <- data.frame(residuals = final_poll2$residuals,
+   fitted = final_poll2$fitted.values)
+   pollrf2 <- data.frame(residuals = resid_fpoll2$residuals)
+   tmort5 <- mort |> mutate(resid = pollrf2)
+   # create resid plot
+   resid_fpoll2 |> ggplot(aes(x = fitted, y = residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("Fitted Values") + ylab("Residuals") + theme_bw(12)
+   
+ # create resid plot SO2
+   tmort5 |> ggplot(aes(x = SO2, y = resid$residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("SO2") + ylab("Residuals") + theme_bw(12)
+
+#final model for with pollution factors
+ # extract resid
+   resid_fpoll <- data.frame(residuals = final_poll$residuals,
+   fitted = final_poll$fitted.values)
+   pollrf <- data.frame(residuals = resid_fpoll$residuals)
+   tmort4 <- mort |> mutate(resid = pollrf)
+   # create resid plot
+   resid_fpoll |> ggplot(aes(x = fitted, y = residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("Fitted Values") + ylab("Residuals") + theme_bw(12)
+   
+ # create resid plot SO2
+   tmort4 |> ggplot(aes(x = SO2, y = resid$residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("SO2") + ylab("Residuals") + theme_bw(12)
+
+ # create resid plot NOx
+   tmort4 |> ggplot(aes(x = NOx, y = resid$residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("NOx") + ylab("Residuals") + theme_bw(12)
+   
+    # create resid plot Educ
+   tmort4 |> ggplot(aes(x = Educ, y = resid$residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("Education") + ylab("Residuals") + theme_bw(12)
+   
+   # create resid plot Nonwhite
+   tmort4 |> ggplot(aes(x = Nonwhite, y = resid$residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("Nonwhite") + ylab("Residuals") + theme_bw(12)
+   
+    # create resid plot Precip
+   tmort4 |> ggplot(aes(x = Precip, y = resid$residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("Precip") + ylab("Residuals") + theme_bw(12)
+   
+   # qq plot
+   qqnorm(resid(final_poll)) 
+   qqline(resid(final_poll))
+   
+#f test for if pollution is significant
+ftest <- anova(nopoll, final_poll)
+
+#Cleaning up Data
+nopoll_table <- nopoll |> tidy()
+#Making Table
+nopoll_table |> kbl(col.names = c("", "Coefficients", "Std. Error", "t-value", "p-value"), align = "c", booktabs = T, linesep="") |> kable_classic(full_width = F, latex_options = c("HOLD_position"))
+
+#Cleaning up Data
+poll_table <- final_poll |> tidy()
+#Making Table
+poll_table |> kbl(col.names = c("", "Coefficients", "Std. Error", "t-value", "p-value"), align = "c", booktabs = T, linesep="") |> kable_classic(full_width = F, latex_options = c("HOLD_position"))

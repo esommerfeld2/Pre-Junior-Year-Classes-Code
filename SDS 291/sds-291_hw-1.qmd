@@ -1,0 +1,73 @@
+---
+title: "SDS 291: Homework 1"
+author: "[your name here]"
+date: "Due Date: September 15, 2023"
+format: 
+  pdf:
+    geometry: 
+      - left=1in
+      - right=1in
+      - top=1in
+      - bottom=1in
+---
+
+::: {.callout-note}
+
+## Homework Instructions
+
+Please insert your name into the author line in the preamble of this document. Then answer each question by typing a response below. Once finished, remove this call-out box and the following "Warning" call-out box, render the completed file as a PDF, and submit the PDF to Moodle along with the source .qmd file. 
+:::
+
+::: {.callout-warning}
+This file (`sds-291_hw-1.qmd`) should create a PDF when rendered on the Smith R Studio server. If, however, you plan to use R locally on your desktop, you may find that---when you go to render the source file---you get an error message and/or are only able to render the document as an HTML file. If that is the case, then in the R console (the bottom left quadrant of R Studio) you will type the following commands *for just this one time ever*:
+
+`install.packages("tinytex")`
+  
+`tinytex::install_tinytex()`
+
+Try rendering the document again. If things are not automatically resolved, please let me know immediately so that I can help you. We will also go over this process together in class on Thursday, September 15.
+:::
+
+# Question 0.6
+
+## (a)
+
+Type out text answers in the white space.
+
+## (b)
+
+## (c)
+
+# Question 0.8
+
+## (a)
+
+## (b)
+
+## (c)
+
+## (d)
+
+## (e)
+
+## (f)
+
+# Question 0.9
+
+## (a)
+
+## (b)
+
+## (c)
+
+## (d)
+
+# Question 0.16
+
+## (a)
+
+## (b)
+
+## (c)
+
+## (d)

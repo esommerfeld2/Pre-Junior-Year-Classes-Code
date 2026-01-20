@@ -1,0 +1,209 @@
+---
+title: "SDS 291: In-Class R Activity 2"
+author: "[your name here]"
+date: "Due Date: October 1, 2023"
+format: 
+  pdf:
+    geometry: 
+      - left=1in
+      - right=1in
+      - top=1in
+      - bottom=1in
+---
+
+::: {.callout-note}
+
+## Instructions
+
+In this activity, we will explore data from the 2019 Happy Planet Index, which "measure[s] [the] sustainable wellbeing [of countries by ranking] how efficiently they deliver long, happy lives using our limited environmental resources." In the process of doing so, we will introduce the R functions and data analysis tools to do the following:
+
+* conduct exploratory data analysis (EDA) for two quantitative variables;
+* fit a simple linear regression line and extract important model features; and 
+* evaluate the technical conditions for simple linear regression in our dataset.
+
+Please insert your name into the author line in the preamble of this document. Then go through the document, reading the text, trying out the code for yourself, and answering the bolded/italicized questions. Make sure you turn in your own, unique lab assignment, but you are encouraged to collaborate in groups to work on the lab. Remember all code should be in chunks, sections labeled with headings, and text written in white space. **The lab must be written in Quarto and both the final .qmd file and final PDF file should be turned in. R activities are typically designed to be finished during class time, but you have until Sunday, October 1st (11:59 PM).**
+:::
+
+## Getting Started
+
+Before we dive into the data, we want to first set up our R coding environment with a set-up chunk like the following. Notice the first two lines inside the chunk that set `echo: true` and `output: false`. These lines tell Quarto to display the following block of code in our final PDF, but instruct it to not include the output of that code in our document. 
+
+```{r}
+#| echo: true
+#| output: false
+# Note: you may need to first install the broom package by running 
+# install.packages("broom") directly in your R console
+
+# Unpacking our tools and equipment
+library(tidyverse)
+library(Stat2Data) 
+library(broom)
+```
+
+In the future, if you want to run a set-up chunk like the one above *without* printing it to the screen in your final .pdf document, you can simply change the `echo: true` line to `echo: false`.
+
+### Accessing the Data
+
+The Happy Planet Index (HPI) began in 2008 as an effort to measure national wellbeing using some metric other than economic output (as assessed by gross domestic product); it emphasizes on the sustainable wellbeing of countries by ranking how efficiently they deliver long, happy lives using limited environmental resources.
+
+```{r}
+# Reading in the data
+hpi <- read.csv("https://raw.githubusercontent.com/kaitlyncook/data-sets/main/country-hpi.csv")
+```
+
+You should now see a new object named `hpi` appear in the Environment panel (the upper right panel) of RStudio! This is our HPI data, saved as a **dataframe** in R. 
+
+Using the `glimpse()` function to get an overview of our dataset, we can see that there were 152 countries included in the 2019 dataset. For each of these countries, we have information on the following eight characteristics:
+
+- `Country`: the name of the country
+- `Continent`: the continent in which the country is located (with `1` denoting Latin America, `2` North America and Oceania, `3` Western Europe, `4` Middle East, `5` Africa, `6` South Asia, `7` Eastern Europe and Central Asia, and `8` East Asia)
+- `Population`: the country's population (measured in thousands) in 2019
+- `Life_Expectancy`: the average number of years a person in that country is expected to live 
+- `Wellbeing`: how satisfied the residents of the country say they feel with life overall, on a scale from zero to ten, based on data collected as part of the Gallup World Poll
+- `Ecological_Footprint`: the average amount of land, measured using global hectares (gha) per person, needed to sustain the country’s typical consumption patterns
+- `HPI`: the happiness index, comprised of the life expectancy, wellbeing, and ecological footprint scores
+- `GDP_per_capita`: per-capita gross domestic product (measured in US dollars)
+
+```{r}
+# Viewing the dataset
+hpi |> glimpse()
+```
+
+## Exploratory Data Analysis
+
+The following code produes basic summary statistics and visualizations for the two variables we'll be focusing on in this activity: the average life expectancy (in years) of a country and their wellbeing score.
+
+```{r}
+# EDA: summary statistics
+hpi |> summarize(n = n(), 
+                 le.na = sum(is.na(Life_Expectancy)),
+                 le.min = min(Life_Expectancy, na.rm = T), 
+                 le.q1 = quantile(Life_Expectancy, 0.25,na.rm = T),  
+                 le.median = median(Life_Expectancy, na.rm = T),    
+                 le.mean = mean(Life_Expectancy, na.rm = T),        
+                 le.q3 = quantile(Life_Expectancy, 0.75, na.rm = T), 
+                 le.max = max(Life_Expectancy, na.rm = T),    
+                 le.sd = sd(Life_Expectancy, na.rm = T))
+hpi |> summarize(n = n(), 
+                 w.na = sum(is.na(Wellbeing)),
+                 w.min = min(Wellbeing, na.rm = T), 
+                 w.q1 = quantile(Wellbeing, 0.25,na.rm = T),  
+                 w.median = median(Wellbeing, na.rm = T),    
+                 w.mean = mean(Wellbeing, na.rm = T),        
+                 w.q3 = quantile(Wellbeing, 0.75, na.rm = T), 
+                 w.max = max(Wellbeing, na.rm = T),    
+                 w.sd = sd(Wellbeing, na.rm = T))
+
+# Correlation coefficient
+cor(hpi$Life_Expectancy, hpi$Wellbeing)
+```
+
+```{r}
+#| echo: false
+# Setting echo: false means that, while the following R code will not be displayed in the rendered PDF, the scatterplot that it generates *will* be displayed/included
+hpi |> ggplot(aes(x = Wellbeing, y = Life_Expectancy)) + geom_point() + xlab("Wellbeing Score") + ylab("Life Expectancy (Years") + theme_bw()
+```
+
+#### Question 1: Write a few sentences summarizing and interpreting the above summary statistics and data visualization, with an eye towards informing your reader about the salient features of the data (e.g., the number of observations, notions of center and spread, any unusual data points, or a visual assessment of the relationship between the two variables of interest).
+
+*Your response here*
+
+## Fitting and Visualizing a Simple Linear Regression Model
+
+We can fit a linear regression line (a "linear model") in R using the `lm()` function! In general, this function will require that we specify the following three things:
+
+-   The column name for our outcome variable (response variable), `y`
+-   The column name for our predictor (explanatory variable), `x`
+-   The name of the dataset where the outcome and predictor variables can be found, `data`
+
+We arrange these three inputs in the following fashion: `lm(y ~ x, data = data)`.
+
+```{r}
+# Fitting a simple linear regression model of life expectancy on wellness
+life_exp_lm <- lm(Life_Expectancy ~ Wellbeing, data=hpi)
+```
+
+We can then view the resulting coefficient estimates using the `tidy()` function (in the **broom** package) or the `summary()` function:
+
+```{r}
+# Printing the fitted model to the screen
+life_exp_lm |> tidy()
+life_exp_lm |> summary() # alternative option that provides a bit more information
+```
+
+In either case, our fitted intercept term, $\widehat{\beta}_0$, is found in the `(Intercept)` row under the `Estimate` heading, and our fitted slope for the wellbeing score, $\widehat{\beta}_1$, is found in the `Wellbeing` row under the `Estimate` heading.
+
+* Here, we find that $\widehat{\beta}_0 = 45.34$, meaning that the average life expectancy of a country with a wellbeing score of 0 is 45.34 years.
+
+* We also find that $\widehat{\beta}_1 = 5.01$, meaning that a one point increase in a country's wellbeing score is associated with a 5.01 year increase in life expectancy, on average.
+
+We can also extract these coefficients directly using the `coef()` function:
+
+```{r}
+# Returning just the coefficients (i.e., the Estimate column) of our linear model
+coef(life_exp_lm)
+
+# Extracting just the intercept term
+coef(life_exp_lm)[1]
+
+# Extracting just the slope term
+coef(life_exp_lm)[2]
+```
+
+Letting $LE_i$ denote the life expectancy of the $i$th country and $\text{wellbeing}_i$ denote its wellbeing score, we have that our fitted regression line is $$\widehat{LE}_i = 45.34 + 5.01(\text{wellbeing}_i).$$
+
+### Transforming Explanatory Variables to Increase Interpretability
+
+Looking back at the exploratory analyses that we conducted for the HPI data, you might notice that no countries in the data set had wellbeing scores of exactly zero; the smallest reported score in 2019 was a 2.38 (from Afghanistan).
+
+```{r}
+# Finding the minimum well-being score
+min(hpi$Wellbeing)
+
+# Determining which country had this minimum score
+which.min(hpi$Wellbeing) # reports the row number for this observation
+hpi$Country[146]
+```
+
+#### Question 2: Does this pose any *mathematical* issues for our simple linear regression line? Nevertheless, why might we want to approach our interpretation of the intercept term with caution? Is it even a meaningful quantity to interpret? Why or why not?
+
+*Your response here*
+
+As an alternative, we might consider transforming our explanatory variable (the wellbeing score) so that the intercept corresponds to a different (and perhaps more relevant) population of countries. A common choice for this transformation is *mean-centering*: subtracting the mean wellbeing score in the sample from each of the individual wellbeing scores:
+
+```{r}
+# Adding a new column to the hpi dataset containing the mean-centered wellbeing score
+hpi <- hpi |> mutate(Wellbeing_cent = Wellbeing - mean(Wellbeing))
+```
+
+```{r}
+#| include: false
+# I have set up this chunk so that it is not included in the final report: while getting a glimpse() of our new dataset to make sure it looks the way we expect is a very good idea (!), we don't want to include all of this output in our final report (especially when it's really just intended for our eyes only)
+
+# Getting a glimpse of the new dataset
+hpi |> glimpse()
+
+# An alternative way of looking at the first six rows of the dataset 
+head(hpi)
+```
+
+```{r}
+# Summarizing the new Wellbeing_cent variable
+hpi |> summarise(min=min(Wellbeing_cent), mean=mean(Wellbeing_cent), 
+                 sd=sd(Wellbeing_cent), max=max(Wellbeing_cent))
+```
+
+#### Question 3: What does a value of zero for `Wellbeing_cent` correspond to?
+
+*Your response here*
+
+#### Question 4: Fit a new simple linear regression model for mean life expectancy as a function of the mean-centered wellbeing score. Write down the resulting fitted regression line, then compare this new model to the earlier model using the original, non-transformed well-being score. Write a sentence or two commenting on what has changed and what has stayed the same.
+
+*Your response here. When you write your fitted regression line, you should define all notation that you use (e.g., for the mean-centered wellbeing score) and wrap your code within double dollar signs. Note that the underscore (\_) has special meaning when inside either single or double dollar signs: Quarto will interpret it as indicating that a subscript is about to follow. If you would like to type an underscore without this being interpreted as a subscript, you will need to add a backslash before the underscore character. If you would like additional guidance on writing equations in Quarto, please take a look at the latex-in-quarto-template document on our class Moodle page!*
+
+## Checking the Regression Assumptions
+
+#### Question 5: Use visualizations (e.g., residual plots and QQ plots) to check the linearity, normality, and equal variance conditions for the mean-centered model. (If you are unsure of what visualizations to create, or what R code is needed to create these visualizations, please reference the lecture slides from Thursday September 28.) Write a short paragraph summarizing your findings. Do any of the assumptions appear to be violated? If so, explain why.
+
+*Your code and response goes here*
+

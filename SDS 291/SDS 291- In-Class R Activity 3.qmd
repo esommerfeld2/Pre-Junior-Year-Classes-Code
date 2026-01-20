@@ -1,0 +1,264 @@
+---
+title: "SDS 291: In-Class R Activity 3"
+author: "Ella Sommerfeld"
+date: "Due Date: October 11, 2023"
+format: 
+  pdf:
+    geometry: 
+      - left=1in
+      - right=1in
+      - top=1in
+      - bottom=1in
+---
+
+::: {.callout-note}
+
+## Instructions
+
+In this activity, we will explore the relationship between the land mass (measured in sq. km) of islands in Southeast Asia and the number of unique mammal species these islands support. In the process of doing so, we will introduce and reinforce the R functions and data analysis tools to do the following:
+
+* fit a simple linear regression line and extract important model features; 
+* evaluate the technical conditions for simple linear regression in our dataset; and
+* transform the explanatory and/or response variable as needed to satisfy the technical conditions.
+
+Please insert your name into the author line in the preamble of this document. Then go through the document, reading the text, trying out the code for yourself, and answering the bolded/italicized questions. Make sure you turn in your own, unique lab assignment, but you are encouraged to collaborate in groups to work on the lab. Remember all code should be in chunks, sections labeled with headings, and text written in white space. **The lab must be written in Quarto and both the final .qmd file and final PDF file should be turned in. R activities are typically designed to be finished during class time, but you have until Wednesday, October 11th (11:59 PM).**
+:::
+
+```{r}
+#| include: false
+
+# Unpacking our tools and equipment
+library(tidyverse)
+library(Stat2Data) 
+library(broom)
+
+# Loading the dataset
+biodiversity <- read.csv("https://raw.githubusercontent.com/kaitlyncook/data-sets/main/species-by-area.csv")
+
+```
+
+Biologists suspect that the number of unique mammalian species that an island is able to support is related to the total land mass of that island. To help us evaluate this relationship, we have information on 14 different islands in Southeast Asia. The response variable in this case is the number of mammal species found on the island, which the researchers suspect varies as a function of the island's area (measured in square kilometers).
+
+#### Question 1: Create a scatterplot summarizing this relationship. Write one to two sentences summarizing the relationship between number of species and land mass, paying particular attention to the form, direction, and strength of the association. 
+
+#Scatterplot and Summary
+```{r}
+#scatterplot
+ggplot(
+  data = biodiversity,
+  mapping = aes(
+    x = Area,
+    y= Species
+  )
+) +
+  geom_point()
+```
+
+Their seems to be a strong postive non-linear relationship between area of an island and the number of unquie mammal speices found on that island.
+
+## Selecting and Fitting an Appropriate Linear Model
+
+A new island with an area of 1,000 sq. km. has recently been discovered in Southeast Asia, and scientists would like to be able to predict the number of species on that island.
+
+#### Question 2: Is the simple linear regression model $E[species | area] = \beta_0 + \beta_1 area$ appropriate for making this prediction? Why or why not?
+
+```{r}
+#Running a linear model on biodiversity
+lm_biod <- lm(Species ~ Area, data= biodiversity)
+# Extracting the residuals and fitted values from the regression model
+   resid_biod <- data.frame(residuals = lm_biod$residuals,
+   fitted = lm_biod$fitted.values)
+   # Creating a residual plot with fitted values on the x-axis
+   resid_biod |> ggplot(aes(x = fitted, y = residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("Fitted Values") + ylab("Residuals") + theme_bw(12)
+```
+
+
+No because the residual plot shows a clear curve that gets less dense the higher the values. This violates the lineraity condition meaning a linear model is not apporpirate for this data.
+
+### Transforming Explanatory and Response Variables in R
+
+Regardless of your answer to Question 2, suppose that your biologist friends request that your final model include a transformation of at least one of the explanatory and response variables. There are two ways in which we can go about conducting this transformation in R:
+
+1. We can use the `mutate()` function in the `tidyverse` package to (a) manually construct a new, transformed variable and then (b) add this new variable to our dataframe as a new column.
+2. Alternatively, we can specify our desired transformations directly in our `lm()` function call. When we do so, we will sometimes include the instructions for making the transformation inside the function `I()`, to warn R that we would like to conduct a transformation before fitting the linear model.
+
+Examples of both of these approaches are shown below for fitting the simple linear regression model of $species$ on $area^2$, $E[species | area^2] = \beta_0 + \beta_1 area^2$:
+
+```{r}
+# Creating the transformation using the mutate function
+biodiversity <- biodiversity |> mutate(Area2 = Area^2)
+transform.lm.1 <- lm(Species ~ Area2, data = biodiversity)
+
+# Creating the transformation directly in the lm() function call
+transform.lm.2 <- lm(Species ~ I(Area^2), data = biodiversity)
+
+# Both produce identical linear regression fits!
+summary(transform.lm.1)
+summary(transform.lm.2)
+```
+
+The main distinction between these two approaches lies in how we approach prediction tasks in R! Suppose we wanted to use our fitted regression model to predict the number of new species on an island with a land mass of 1000 sq. km. If we wanted to use `transform.lm.1` to make this prediction, we would need to provide the transformed value of the predictor ($area^2 = 1000^2$) as the "new value" for the `predict()` function; if we instead use `transform.lm.2`, R will automatically conduct the desired transformation for us, such that we only need to provide the value of the original response variable, ($area = 1000$):
+
+```{r}
+# Computing the prediction manually as a sanity check
+coef(transform.lm.1)[1] + coef(transform.lm.1)[2]*1000^2
+
+# Making this prediction using transform.lm.1
+predict(transform.lm.1, newdata = data.frame(Area2 = 1000^2))
+
+# Making this prediction using transform.lm.2
+predict(transform.lm.2, newdata = data.frame(Area = 1000))
+```
+
+### Considering Candidate Transformations for Species and/or Area
+
+#### Question 3: Using Tukey's bulging rule and the ladder of powers as your guide, consider at least four different candidate transformations to your response variable and/or explanatory variable. 
+
+#Transformation 1
+```{r}
+#y squared, x is the same transfomation
+biodT1 <- lm(I(Species^2) ~ Area, data = biodiversity)
+
+#mutate data for plot
+biodiversity <- biodiversity |> mutate(Species2= Species^2)
+
+#scatterplot
+ggplot(
+  data = biodiversity,
+  mapping = aes(
+    x = Area,
+    y= Species2
+  )
+) +
+  geom_point()
+
+```
+
+#Transformation 2
+```{r}
+#x is square rooted, y is the same
+biodT2<- lm(Species ~ I(sqrt(Area)), data = biodiversity)
+
+#mutate data for plot
+biodiversity <- biodiversity |> mutate(Area_sqrt= sqrt(Area))
+
+#scatterplot
+ggplot(
+  data = biodiversity,
+  mapping = aes(
+    x = Area_sqrt,
+    y= Species
+  )
+) +
+  geom_point()
+```
+
+#Transfromation 3
+```{r}
+#log of x, y is the same
+biodT3 <- lm(Species ~ I(log(Area)), data = biodiversity)
+
+#mutate data for plot
+biodiversity <- biodiversity |> mutate(Arealog= log(Area))
+
+#scatterplot
+ggplot(
+  data = biodiversity,
+  mapping = aes(
+    x = Arealog,
+    y= Species
+  )
+) +
+  geom_point()
+```
+
+#Transformation 4
+```{r}
+# log of x, y is squared
+biodT4 <- lm(Species2 ~ I(log(Area)), data = biodiversity)
+
+#scatterplot
+ggplot(
+  data = biodiversity,
+  mapping = aes(
+    x = Arealog,
+    y= Species2
+  )
+) +
+  geom_point()
+```
+
+Transformation 1 seems to have made the probelm worse as it has a bunch on points bunched close to zero on the x and y axis and the other points are more spread out in an arc. Transformation 2 looks slightly better though there still is a bit of an arc it is less prominent. Transformation 3 looks the most linear and while their is a slight arc it is in the opposite direction and by far the least prominent. Transformation 4 now arcs in the other way and looks just as bad as the orginal data. Transformation 3 is the most promising transformation.
+
+#### Question 4: Estimate this candidate model in R and write out the equation for the fitted regression line, defining all terms.
+
+```{r}
+#regression line for Transformation 3
+biodT3 <- lm(Species ~ I(log(Area)), data = biodiversity)
+summary(biodT3)
+```
+
+$\widehat{y_i} = -28.99 + 10.11*log(x_i)$
+Let $\widehat{y_i}$ equal the number of unquie mammal species found on an island and $x_i$ equal the islands area in squared kilometers.
+
+#### Question 5: Does the linearity condition appear to be satisfied for your model?
+
+```{r}
+  # getting residuals
+   resid_biod3 <- data.frame(residuals = biodT3$residuals,
+   fitted = biodT3$fitted.values)
+   #resid plot
+   resid_biod3 |> ggplot(aes(x = fitted, y = residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("Fitted Values") + ylab("Residuals") + theme_bw(12)
+```
+
+The linerity condition appears to be violated as the data shows a porabola shape in the residual plot. 
+
+#### Question 6: Does the independence condition appear to be satisfied for your model?
+
+Independence is resonable to assume as the area of one island should not effect the area of another island and how many speices are on each distinct island. Each island is indepdent of each other.
+
+#### Question 7: Does the normality condition appear to be satisfied for your model?
+
+```{r}
+#qqplots
+qqnorm(resid(biodT3)) 
+qqline(resid(biodT3))
+```
+
+The normality conditon is met as the data points do mostly follow the line. So the resdiuals are normally distrubted.
+
+#### Question 8: Does the equal variance condition appear to be satisfied for your model?
+
+```{r}
+   #resid plot
+   resid_biod3 |> ggplot(aes(x = fitted, y = residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("Fitted Values") + ylab("Residuals") + theme_bw(12)
+```
+
+It appears that the model is best fitted to predict lower values than higher ones as the data fans out the higher you get. Meaning that equal varraince is violated as the model baises the lower values.
+
+### Interpreting the Final Model
+
+In practice, we would iterate between Questions 3 and 8 until we arrived at a model for which all four technical conditions appeared to hold in the data. For now, let's move forward with interpreting and using the model you selected in Question 4.
+
+#### Question 9: Interpret the slope term for your fitted regression line. Make sure to include specific units, to cite the corresponding 95% confidence interval, and to note whether the coefficient is statistically significant.
+
+```{r}
+#get slope
+summary(biodT3)
+#get CI
+confint(biodT3, level = 0.95)
+```
+
+A doubling of x is assoicated with a multiplicative change of $2^{10.11}$ kilometers squared in the median response. The corresponding 95% confidence interval is (7.54, 12.67). The coefficent is statisically significant as the $p$-value is less than 0.05, our alpha level. So we fail to reject our null hypothesis. Meaning their is a linear relationship between land area and numbre of unquie mammal speices. 
+
+#### Question 10: Using this final regression line, how many mammal species do you predict that this new-found island (with 1000 sq. km. of land mass) will have? 
+
+```{r}
+#prediction for 1000 sq km
+predict(biodT3, newdata = data.frame(Area = 1000))
+```
+
+We would predict that this new-found island with 1000 sq. km. of land mass would have 40.83 species.

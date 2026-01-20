@@ -1,0 +1,373 @@
+---
+title: "Research Design and Analysis for Rentend Bikes in Souel, Seoul, South Korea"
+author: Ella Sommerfeld and Mars Ikeda
+format: pdf
+editor: source
+bibliography: bike.bib
+---
+
+```{r}
+#| include: false
+
+
+#loading packages and data
+library(tidyverse)
+library(janitor)
+library(dplyr)
+library(knitr)
+raw_bike <- "SeoulBikeData.csv"
+bike <- read_csv(raw_bike, locale=locale(encoding="latin1"))
+bike <- clean_names(bike)
+
+#Creating new data Set
+bikes <- bike |> filter(hour == 18)
+bikes <- clean_names(bikes)
+bikes <- bikes|> filter(functioning_day== "Yes")
+```
+
+### Introduction to Reserach Question
+
+Having a stronger understanding of what influences people to choose to use public bike rentals can help government providers of bikes know when to expect surges in use according to weather predictions and modeling, thus allowing them to adjust supplies accordingly. More accurate supply of bikes means more users at peak times. The use of bikes as an alternative to cars in particular is linked to better air quality and lower noise levels [@UCLA]. Korea’s second largest sector in terms of greenhouse gas emissions is transportation according to @bikeenviro, so an increase in a mode of transportation that produces less emissions would be environmentally beneficial. Which is why our research question is: What weather variables have the greatest impact on the evening commute of Koreans in the city of Seoul who have the option of using the Ttareungi, or Seoul public bike share, to rent a bike for their trip?
+
+According to a study of bike rider’s diaries in Rotterdam in 2013, temperature had the most effect on individual riders’ choice of mode of transportation [@96d60219-fdce-3dd6-b45a-9a5e90698b3b]. Is this also true in Seoul, Korea in 2018-2019? Our alternative hypothesis is that, similar to Rotterdam, very high and very low temperatures will have a dampening effect on the number of bikes rented. Our null hypothesis is that none of the variables studied will have an impact on the number of bike rentals.
+
+### Methods
+
+```{r}
+#| label: fig-temp
+#| fig-cap: "Scatterplot of Temperature vs. Rented Bike Count"
+#| echo: false
+
+ggplot(
+  data = bikes,
+  mapping = aes(
+    x = temperature_c,
+    y = rented_bike_count,
+  )
+) + 
+  geom_point() + scale_y_continuous(name = "Rented Bikes") +  scale_x_continuous(name= "Temperature (Degrees Celsius)")
+
+
+```
+
+```{r}
+#| label: fig-vis
+#| fig-cap: "Scatterplot of Visibility vs. Rented Bike Count"
+#| echo: false
+
+ggplot(
+  data = bikes,
+  mapping = aes(
+    x = visibility_10m,
+    y = rented_bike_count,
+  )
+) + 
+  geom_point() + scale_y_continuous(name = "Rented Bikes") +  scale_x_continuous(name= "Visibility (10m)")
+```
+
+```{r}
+#| label: fig-sol
+#| fig-cap: "Scatterplot of Solar Radiation vs. Rented Bike Count"
+#| echo: false
+
+ggplot(
+  data = bikes,
+  mapping = aes(
+    x = solar_radiation_mj_m2,
+    y = rented_bike_count,
+  )
+) + 
+  geom_point() + scale_y_continuous(name = "Rented Bikes") +  scale_x_continuous(name= "Solar Radiation (MJ/m2)")
+```
+
+```{r}
+#| label: fig-humid
+#| fig-cap: "Scatterplot of Humidity vs. Rented Bike Count"
+#| echo: false
+
+ggplot(
+  data = bikes,
+  mapping = aes(
+    x = humidity_percent,
+    y = rented_bike_count,
+  )
+) + 
+  geom_point() + scale_y_continuous(name = "Rented Bikes") +  scale_x_continuous(name= "Humidity (%)")
+```
+
+```{r}
+#| label: fig-wind
+#| fig-cap: "Scatterplot of Wind Speed vs. Rented Bike Count"
+#| echo: false
+
+ggplot(
+  data = bikes,
+  mapping = aes(
+    x = wind_speed_m_s,
+    y = rented_bike_count,
+  )
+) + 
+  geom_point() + scale_y_continuous(name = "Rented Bikes") +  scale_x_continuous(name= "Wind Speed (m/s)")
+```
+
+```{r}
+#| label: tbl-Seasons
+#| tbl-cap: "Table of Temperature, Snowfall, Rainfall, and Number of Rented Bikes Per Season"
+#| echo: false
+
+bikes |>
+  group_by(seasons) |>
+  summarize(
+    n= n(),
+    mean_temperature = mean(temperature_c),
+    mean_snowfall = mean(snowfall_cm),
+    mean_rainfall = mean(rainfall_mm),
+    mean_bikes_rented = mean(rented_bike_count),
+  ) |>
+  arrange(desc(n)) |>
+  head() |>
+  kable(digits = round(1))
+```
+
+The data was filtered to only include data collected when it was 6:00 pm to reduce independence violations. The highest average amount of bikes rented was at 6:00 pm, which is why we selected that time to work with. Additionally any days that the rental bike company was not functioning were filtered from the data. The new data set, with 353 observations, shows a somewhat strong positive quadratic relationship between temperature and rented bike count with the peak around 25 degrees celsius (@fig-temp). Visibility and solar radiation show a positive somewhat linear relationship with the number of bikes rented (@fig-vis, @fig-sol). Humidity and wind speed all show no clear relationship with the number of bikes rented (@fig-humid, @fig-wind). Additionally the winter season has less bikes rented on average, while summer has the most bikes rented on average (@tbl-Seasons).
+
+First a multiple linear regression model will be generated with temperature, humidity, wind speed, visibility, dew point temperature, solar radiation, rainfall, snowfall, seasons, and if it was a holiday or not as explanatory variables and the number of rented bikes as the response variable. Then the explanatory variables will be transformed until all the conditions for linear regression are met. We will then test for possible outliers and remove any of these unusual points if they are particularly unusual (high leverage, cook's distance, and standardized residual). We will then run stepwise selection on the model. From there we will evaluate the outcome and determine the best terms for the model. These terms would have a low p-value (preferably less than 0.05) and be selected from the initial stepwise selection.
+
+### Results
+
+
+
+### R Appendix
+
+```{r}
+#loading packages and data
+
+library(tidyverse)
+library(janitor)
+library(dplyr)
+library(knitr)
+raw_bike <- "SeoulBikeData.csv"
+bike <- read_csv(raw_bike, locale=locale(encoding="latin1"))
+bike <- clean_names(bike)
+
+#Creating new data Set
+
+bikes <- bike |> filter(hour == 18)
+bikes <- clean_names(bikes)
+bikes <- bikes|> filter(functioning_day== "Yes")
+```
+
+```{r}
+#Scatterplot of Temp v. Rented Bike Count
+
+ggplot(
+  data = bikes,
+  mapping = aes(
+    x = temperature_c,
+    y = rented_bike_count,
+  )
+) + 
+  geom_point()
+```
+
+```{r}
+#Scatterplot of Humditity v. Rented Bike Count
+
+ggplot(
+  data = bikes,
+  mapping = aes(
+    x = humidity_percent,
+    y = rented_bike_count,
+  )
+) + 
+  geom_point()
+```
+
+```{r}
+#Scatterplot of Wind Speed v. Rented Bike Count
+
+ggplot(
+  data = bikes,
+  mapping = aes(
+    x = wind_speed_m_s,
+    y = rented_bike_count,
+  )
+) + 
+  geom_point()
+```
+
+```{r}
+#Scatterplot of Visibility v. Rented Bike Count
+
+ggplot(
+  data = bikes,
+  mapping = aes(
+    x = visibility_10m,
+    y = rented_bike_count,
+  )
+) + 
+  geom_point()
+```
+
+```{r}
+#Scatterplot of Dew Point Temp v. Rented Bike Count
+
+ggplot(
+  data = bikes,
+  mapping = aes(
+    x = dew_point_temperature_c,
+    y = rented_bike_count,
+  )
+) + 
+  geom_point()
+```
+
+```{r}
+#Scatterplot of Solar Radiation
+
+ggplot(
+  data = bikes,
+  mapping = aes(
+    x = solar_radiation_mj_m2,
+    y = rented_bike_count,
+  )
+) + 
+  geom_point()
+```
+
+```{r}
+#Scatterplot of Rainfall v. Rented Bike Count
+
+ggplot(
+  data = bikes,
+  mapping = aes(
+    x = rainfall_mm,
+    y = rented_bike_count,
+  )
+) + 
+  geom_point()
+```
+
+```{r}
+#Scatterplot of Snowfall v. Rented Bike Count
+
+ggplot(
+  data = bikes,
+  mapping = aes(
+    x = snowfall_cm,
+    y = rented_bike_count,
+  )
+) + 
+  geom_point()
+```
+
+```{r}
+#Boxplot of Seasons
+
+ggplot(
+  data = bikes,
+  mapping = aes(
+    x = rented_bike_count,
+    color= seasons
+  )
+) + 
+  geom_boxplot()
+```
+
+```{r}
+#Boxplot for Holiday
+
+ggplot(
+  data = bikes,
+  mapping = aes(
+    x = rented_bike_count,
+    color= holiday
+  )
+) + 
+  geom_boxplot()
+```
+
+```{r}
+#Figuring out if cateogorical varriables are significant
+
+bikes |> group_by(holiday) |> summarize(number_of_holidays = n())
+bikes |> group_by(seasons) |> summarize(number_of_seasons = n())
+```
+
+```{r}
+#Figuring out how many days were rainy/ not rainy
+
+expbikes <- bikes |> filter(rainfall_mm == 0)
+expbikes |> group_by(rainfall_mm) |> summarize(no_rain_days = n())
+
+#Non-Rainy Days= 327
+
+353-327
+
+#Rainy Days = 26
+
+#Figuring out how many days were snowy/ not snowy
+
+expbikes2 <- bikes |> filter(snowfall_cm == 0)
+expbikes2 |> group_by(snowfall_cm) |> summarize(no_snow_days = n())
+
+#Non-Snowy Days= 339
+
+353-339
+#Snowy Days = 14
+
+```
+
+```{r}
+#table
+
+bikes |>
+  group_by(seasons) |>
+  summarize(
+    n= n(),
+    mean_temperature = mean(temperature_c),
+    mean_snowfall = mean(snowfall_cm),
+    mean_rainfall = mean(rainfall_mm),
+    mean_bikes_rented = mean(rented_bike_count),
+  ) |>
+  arrange(desc(n)) |>
+  head() |>
+  kable(digits = round(1))
+```
+
+```{r}
+#create quadratic multiple linear regression model with temperature squared
+seoulBike.quad.lm <- lm(rented_bike_count ~ temperature_c + I(temperature_c^2), data = bikes)
+summary(seoulBike.quad.lm)
+```
+
+```{r}
+#import Car library for VIF function
+library(car)
+
+#accounting for multicolinearity looking at VIF
+bike_long.lm <- lm(rented_bike_count ~ temperature_c + dew_point_temperature_c + humidity_percent + wind_speed_m_s + visibility_10m + dew_point_temperature_c + solar_radiation_mj_m2 + rainfall_mm + snowfall_cm, data = bikes)
+
+summary(bike_long.lm)
+
+vif(bike_long.lm)
+```
+
+```{r}
+#temperature, dew point, humiditiy all have very high VF. Make a model with temp but without the multicollinear variables of humidity and dew point to check VIF.
+
+bike_long_temp.lm <- lm(rented_bike_count ~ temperature_c + wind_speed_m_s + visibility_10m + solar_radiation_mj_m2 + rainfall_mm + snowfall_cm, data = bikes)
+
+vif(bike_long_temp.lm)
+#VIF is better without the multicollinear variables
+```
+
+```{r}
+#create full model
+bike_full_model <- lm(rented_bike_count ~ temperature_c + I(temperature_c^2) + wind_speed_m_s + visibility_10m + solar_radiation_mj_m2, data = bikes)
+
+summary(bike_full_model)
+```
+
+
+

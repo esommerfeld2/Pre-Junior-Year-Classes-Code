@@ -1,0 +1,433 @@
+---
+title: "Predicting the Total Box Office Gross of a Movie"
+author: "Ella Sommerfeld"
+date: "November 30, 2023"
+format: 
+  pdf:
+    geometry: 
+      - left=1in
+      - right=1in
+      - top=1in
+      - bottom=1in
+---
+```{r}
+#| echo: false
+#| warning: false
+library(GGally)
+library(tidyverse)
+library(Sleuth2)
+library(broom)        
+library(kableExtra)
+library(lattice)
+library(janitor)
+#Loading data
+movies <- read_csv("movies08.csv")
+#NA problem
+newmovie <- na.omit(movies)
+#new movie with outlier
+newmovieo <- na.omit(movies)
+#Dealing with dates
+date_release <- as.Date(newmovie$Release_Date, format= "%m/%d/%Y")
+newmovie <- newmovie |> mutate(date_released= date_release)
+#Dealing with dates with outlier
+dates <- as.Date(newmovieo$Release_Date, format= "%m/%d/%Y")
+newmovieo <- newmovieo |> mutate(date= dates)
+#find outlier
+findoutlier <- newmovie |> arrange(Total_Gross)
+#remove outlier 
+newmovie <- newmovie |> filter (Total_Gross <= 533316060)
+```
+
+### Introduction
+
+207 movies made in 2007 and 2008 were analyzed for certain characteristics as well as the total gross box office success in the US (as of April 2010). Those characteristics include: rotten tomatoes score, date on which the movie was released in US theaters, the distributor company, the estimated budget (in 2008 dollars), the gross box office earnings during opening weekend, number of screens movie was shown on opening weekend, genre of the movie, MPAA rating, run time (minutes), IMBD score (average of the public ranking), and the total number of Academy Award nominations for the cast. The movie industry wants to predict how well a certain movie will do based on certain characteristics so they can optimize production and marketing to help compensate for the large amount of money spent upfront. Thus a concise and accurate model needs to be created to answer this question.
+
+### Description of Data
+
+```{r}
+#| echo: false
+#| warning: false
+#| label: fig-open
+#| fig-cap: "Opening Weekend Gross Plotted Against Total Gross"
+#graph 3
+ggplot(
+  data= newmovieo,
+  mapping = aes( 
+    x= Opening_Weekend_Gross,
+    y= Total_Gross)
+) + geom_point()
+```
+
+```{r}
+#| echo: false
+#| warning: false
+#| label: fig-IMDB
+#| fig-cap: "IMDB Score Plotted Against Total Gross"
+#graph 7
+ggplot(
+  data= newmovieo,
+  mapping = aes( 
+    x= IMDB_Score,
+    y= Total_Gross)
+) + geom_point()
+```
+
+```{r}
+#| echo: false
+#| warning: false
+#| label: fig-rotten
+#| fig-cap: "Rotten Tomatoes Plotted Against Total Gross"
+#graph 10
+ggplot(
+  data= newmovieo,
+  mapping = aes( 
+    x= Rotten_Tomatoes,
+    y= Total_Gross)
+) + geom_point()
+```
+
+```{r}
+#| echo: false
+#| warning: false
+#| label: fig-gross
+#| fig-cap: "Total Gross Boxplot"
+#graph 11
+ggplot(
+  data= newmovieo,
+  mapping = aes( 
+    x= Total_Gross)
+) + geom_boxplot()
+```
+
+55 rows were removed due to incomplete data for that movie reducing the sample size to 152 movies. When plotting the total gross against Rotten Tomatoes, IMDB score, or Opening Weekend Gross there is a clear outlier of a film with an unusually high amount of total gross (@fig-open, @fig-IMDB, @fig-rotten). The outlier (The Dark Knight) can also be seen as the furthest point on the right in the boxplot of the Total Gross (@fig-gross). For the budget in 2008, the opening weekend gross, number of screens, gross per screen, and rotten tomatoes a positive linear relationship was seen. While for run time, IMDB score, academy awards, and google hits a weaker linear relationship was observed.
+
+### Final Model
+
+The outlier mentioned above, The Dark Knight, was removed from the data as it had an unusually high leverage and standard residual and noticeably changed some of the coefficients of the final model if included. 
+The final model for this data set is $E[gross|opening, IMDB, academy,$ 
+
+$MPAAPG, MPAAPG13, MPAAR] = \beta_0 + \beta_1opening + \beta_2IMDB + \beta_3academy + \beta_4MPAAPG + \beta_5MPAAPG13 + \beta_6 MPAAR$
+Where gross is the total gross box office success in the US (as of April 2010), opening is the opening weekend gross, IMDB is the IMDB score, academy is the number of academy awards the cast has won, MPAAPG is if the MPAA rating is PG, MPAAPG13 is if the MPAA rating is PG-13, and MPAAR is if the MPAA rating is R. With the MPAA rating of G being the reference level. This model was created using stepwise selection. The resulting model from stepwise selection included release date as a significant variable, however, it is excluded from the final model as it's p-vaule is 0.159.
+
+```{r}
+#| echo: false
+#| warning: false
+#| label: tbl-lm
+#| tbl-cap: "Table of Linear Regression Output for Movies"
+finalmovie <- lm (Total_Gross ~ Opening_Weekend_Gross + IMDB_Score + Academy_Award + MPAA, data = newmovie)
+#Cleaning up Data
+finalmovietbl <- finalmovie |> tidy()
+#Making Table
+finalmovietbl |> kbl(col.names = c("", "Coefficients", "Std. Error", "t-value", "p-value"), align = "c", booktabs = T, linesep="") |> kable_classic(full_width = F, latex_options = c("HOLD_position"))
+```
+This model is the best model for the data because it has the smallest AIC that it could given the data. Additionally all the p-values for the coefficients are less than the alpha value of 0.05 (as seen in @tbl-lm) expect for MPAAPG, but as that is part of a categorical variable and the p-value is still relatively low (0.078) it was included. Additionally the model satisfies all conditions for a multiple linear regression model.
+Using this model, for the movie "Quantum of Solace" we are 95% confident that the total US box office earnings is between 145,483,795 dollars and 249,748,192 dollars.
+
+### Conclusion
+
+The opening weekend gross, IMDB score, number of academy awards the cast has won, and MPAA rating are the most important variables in predicting a movies eventual total box office gross. As the sample size was reduced to 151, due to missing values and an outlier the model could be slightly inaccurate as it is no longer a perfect random sample. In the data set without removing the NA values for example the mean total box office gross was 53,402,973 while when excluding the NA values the mean total box office gross was 60,597,562, meaning that variable was inflated once the NA values were removed. This could have happened for other variables as well reducing the accuracy of the model.
+
+### R Appendix
+
+```{r}
+# Loading necessary packages
+
+library(GGally)
+library(tidyverse)
+library(Sleuth2)
+library(broom)        
+library(kableExtra)
+library(lattice)
+```
+
+```{r}
+#Loading data, Finding and Removing Outliers and NA's
+
+movies <- read_csv("movies08.csv")
+
+#NA problem
+
+newmovie <- na.omit(movies)
+
+#new movie with outlier
+
+newmovieo <- na.omit(movies)
+
+#find outlier
+
+findoutlier <- newmovie |> arrange(Total_Gross)
+
+#remove outlier 
+
+newmovie <- newmovie |> filter (Total_Gross <= 533316060)
+
+#find outlier 2
+
+findoutlier2 <- newmovie |> arrange(Gross_Per_Screen)
+
+#remove outlier 2
+
+newmoviepo <- newmovie |> filter (Gross_Per_Screen <= 150000)
+```
+
+```{r}
+#graph 1- Budget
+ggplot(
+  data= newmovieo,
+  mapping = aes( 
+    x= Budget_2008,
+    y= Total_Gross)
+) + geom_point()
+```
+
+```{r}
+#graph 2- Realease Date
+
+#Dealing with dates with outlier
+dates <- as.Date(newmovieo$Release_Date, format= "%m/%d/%Y")
+newmovieo <- newmovieo |> mutate(date= dates)
+
+ggplot(
+  data= newmovieo,
+  mapping = aes( 
+    x= date,
+    y= Total_Gross)
+) + geom_point()
+```
+
+```{r}
+#graph 3- Opening Gross
+ggplot(
+  data= newmovieo,
+  mapping = aes( 
+    x= Opening_Weekend_Gross,
+    y= Total_Gross)
+) + geom_point()
+```
+
+```{r}
+#graph 3- With MPAA
+ggplot(
+  data= newmovieo,
+  mapping = aes( 
+    x= Opening_Weekend_Gross,
+    y= Total_Gross,
+    color= MPAA)
+) + geom_point()
+```
+
+
+```{r}
+#graph 4- Run Time
+ggplot(
+  data= newmovieo,
+  mapping = aes( 
+    x= Run_Time,
+    y= Total_Gross)
+) + geom_point()
+```
+
+```{r}
+#graph 5- Number of Screens
+ggplot(
+  data= newmovieo,
+  mapping = aes( 
+    x= Num_Screens,
+    y= Total_Gross)
+) + geom_point()
+```
+
+```{r}
+#graph 5- Number of Screens
+ggplot(
+  data= newmovieo,
+  mapping = aes( 
+    x= Num_Screens^2,
+    y= Total_Gross)
+) + geom_point()
+```
+
+```{r}
+#graph 6- Gross/Screen
+ggplot(
+  data= newmovieo,
+  mapping = aes( 
+    x= Gross_Per_Screen,
+    y= Total_Gross)
+) + geom_point()
+```
+
+```{r}
+#graph 6- Gross/Screen- w/out 2 giant points
+ggplot(
+  data= newmoviepo,
+  mapping = aes( 
+    x= Gross_Per_Screen,
+    y= Total_Gross)
+) + geom_point()
+```
+
+
+```{r}
+#graph 7- IMDB
+ggplot(
+  data= newmovieo,
+  mapping = aes( 
+    x= IMDB_Score,
+    y= Total_Gross)
+) + geom_point()
+```
+
+```{r}
+#graph 8- Academy Award
+ggplot(
+  data= newmovieo,
+  mapping = aes( 
+    x= Academy_Award,
+    y= Total_Gross)
+) + geom_point()
+```
+
+```{r}
+#graph 9- Google hits
+ggplot(
+  data= newmovieo,
+  mapping = aes( 
+    x= Google_Hits,
+    y= Total_Gross)
+) + geom_point()
+```
+
+```{r}
+#graph 10- Rotten Tomatoes
+ggplot(
+  data= newmovieo,
+  mapping = aes( 
+    x= Rotten_Tomatoes,
+    y= Total_Gross)
+) + geom_point()
+```
+
+```{r}
+#graph 11- Boxplot
+ggplot(
+  data= newmovieo,
+  mapping = aes( 
+    x= Total_Gross)
+) + geom_boxplot()
+```
+
+```{r}
+#Dealing with dates
+
+date_release <- as.Date(newmovie$Release_Date, format= "%m/%d/%Y")
+newmovie <- newmovie |> mutate(date_released= date_release)
+
+#Stepwise analysis
+
+interceptmovie <- lm(Total_Gross ~ 1, data = newmovie)
+fullmovie <- lm(Total_Gross ~ Rotten_Tomatoes + 
+                  Distributor + Budget_2008 + Opening_Weekend_Gross + 
+                  I(Num_Screens^2) + Gross_Per_Screen + Genre + MPAA + 
+                  Run_Time + IMDB_Score + Academy_Award + Google_Hits +
+                date_released, data = newmovie)
+step (interceptmovie, scope = list(lower = interceptmovie, upper = fullmovie), 
+      direction = "both")
+
+#With outlier stepwise analysis
+
+interceptmovieo <- lm(Total_Gross ~ 1, data = newmovieo)
+fullmovieo <- lm(Total_Gross ~ Rotten_Tomatoes + 
+                   Distributor + Budget_2008 + Opening_Weekend_Gross + 
+                   I(Num_Screens^2) + Gross_Per_Screen + Genre + MPAA + 
+                   Run_Time + IMDB_Score + Academy_Award + Google_Hits + 
+                   date, data = newmovieo)
+step (interceptmovieo, scope = list(lower = interceptmovieo, upper = fullmovieo), 
+      direction = "both")
+
+#Testing that lm model
+finalmovieo <- lm (Total_Gross ~ Opening_Weekend_Gross + IMDB_Score + 
+                     Academy_Award + MPAA + date, data = newmovieo)
+summary(finalmovieo)
+
+#Testing outliers
+influ.finalmovieo <- augment(finalmovieo) 
+
+```
+
+```{r}
+#Conditions for my variables
+
+#testing Step Lm model:
+
+testfinalmovie <- lm (Total_Gross ~ Opening_Weekend_Gross + IMDB_Score + 
+                    Academy_Award + MPAA + date_released, data = newmovie)
+summary(testfinalmovie)
+
+#Final Lm model:
+
+finalmovie <- lm (Total_Gross ~ Opening_Weekend_Gross + IMDB_Score + 
+                    Academy_Award + MPAA, data = newmovie)
+summary(finalmovie)
+
+ # extract resid
+
+   nemovieresid <- newmovie
+   resid_finalmovie <- data.frame(residuals = finalmovie$residuals,
+   fitted = finalmovie$fitted.values)
+   resid_g <- data.frame(residuals = finalmovie$residuals)
+   gfinalmovie <- newmovie |> mutate(resid = resid_g)
+   
+ # create resid plot Academy Awards
+   
+   gfinalmovie |> ggplot(aes(x = Academy_Award, y = resid$residuals)) + geom_point() + 
+     geom_hline(yintercept = 0, col = "red") +
+xlab("Academy_Award") + ylab("Residuals") + theme_bw(12)
+   
+    # create resid plot Opening Weekend Gross
+   
+   gfinalmovie |> ggplot(aes(x = Opening_Weekend_Gross, y = resid$residuals)) + 
+     geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("Opening Weekend Gross") + ylab("Residuals") + theme_bw(12)
+   
+    # create resid plot IMDB_Score
+   
+   gfinalmovie |> ggplot(aes(x = IMDB_Score, y = resid$residuals)) + geom_point() +
+     geom_hline(yintercept = 0, col = "red") +
+xlab("IMDB Score") + ylab("Residuals") + theme_bw(12)
+   
+    # create resid plot MPAAPG
+   
+   gfinalmovie |> ggplot(aes(x = MPAA, y = resid$residuals)) + geom_point() + 
+     geom_hline(yintercept = 0, col = "red") +
+xlab("Academy_Award") + ylab("Residuals") + theme_bw(12)
+   
+    # qq plot
+   
+   qqnorm(resid(finalmovie)) 
+   qqline(resid(finalmovie))
+```
+
+```{r}
+#Prediction for the Movie: Quantum Solace
+
+date_release <- as.Date(newmovie$Release_Date, format= "%m/%d/%Y")
+newmovie <- newmovie |> mutate(date_released= date_release)
+
+#defining Quantum Solace
+
+qs <- data.frame(Opening_Weekend_Gross = c(67528882), IMDB_Score= c(6.9), 
+                 Academy_Award= c(7), MPAA= c("PG-13"))
+
+#Prediction Interval
+
+predict(finalmovie, newdata = data.frame(qs), interval= "prediction", level= 0.95)
+
+#Conclusion problems with the model
+movies |> summarize(mean_gross= mean(Total_Gross, na.rm= TRUE))
+newmovie |> summarize(mean_gross= mean(Total_Gross, na.rm= TRUE))
+```
+
+Sources used to help:
+
+Zach. (2022, March, 18). *How to Predict Values in R Using Multiple Regression Model*. STATOLOGY. https://www.statology.org/predict-in-r-multiple-regression/

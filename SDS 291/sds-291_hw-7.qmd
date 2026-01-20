@@ -1,0 +1,300 @@
+---
+title: "SDS 291: Homework 7"
+author: "Ella Sommerfeld"
+date: "Due Date: December 14, 2023"
+format: 
+  pdf:
+    geometry: 
+      - left=1in
+      - right=1in
+      - top=1in
+      - bottom=1in
+---
+
+
+```{r}
+#| include: false
+
+library(tidyverse)
+library(Stat2Data)
+library(Sleuth2)
+```
+
+# Q1 (S2 9.39) Gunnels.
+
+The dataset _Gunnels_ comes from a study on the habitat preferences of a species of eel, called a gunnel. Biologist Jake Shorty sampled quadrats along a coastline and recorded a binary variable, `Gunnel`, where 1 represents the presence of the species found in the quadrat and a 0 its absence. Below is output from a logistic model fit with `Time` as the explanatory variable, where `Time` represents the time of day as "minutes from midnight", with a minimum of 383 minutes (about 6:23 a.m.) and a maximum of 983 minutes (about 1:23 p.m.). 
+
+(a) Fit the simple logistic regression model of gunnel sightings as a function of time and write down the fitted logit version of the model.
+```{r}
+data("Gunnels")
+lm_gunnel <- glm(Gunnel ~ Time, data= Gunnels, family= "binomial")
+summary(lm_gunnel)
+```
+$logit[\pi(time)] = 0.372 - 0.0059(time)$
+Where $\pi$ equals the probability of a species being found in the quadrat and time is the time (in minutes from midnight) that it is. 
+
+(b) State the null and alternative hypotheses that the $p$-value of 1.86e-08 allows you to test.
+
+The null hypothesis is that $\beta_1$ (the coefficient for time) is equal to zero meaning that time is not a statistically significant predictor of if a species is found in the quadrat. The alternative hypothesis is that $\beta_1$ (the coefficient for time) is not equal to zero meaning that time is a statistically significant predictor of if a species is found in the quadrat.
+
+(c) What happens to the probability of finding a gunnel as you get later in the day? Does it get smaller or larger? How do you know?
+
+The probability of finding a gunnel gets smaller as you get later in the day. This is because as you get later in the day the value of time increases, as time is multiplied by a negative number it creates a larger negative number. This large negative number is subtracted from the intercept which lowers the overall log(odds) outcome. As the log odds and probability are directly related (meaning that as one decreases the other decreases) it means the probability is also lowered.
+
+(d) Find a 95% confidence interval for the slope parameter $\beta_1$ in the logistic model.
+```{r}
+#CI
+exp(-0.005899 +c(-1, 1)*qnorm(0.975)*0.001049)
+#Getting them to Percentages
+(1- 0.9920766) *100
+(1- 0.9961644) *100
+```
+With 95% confidence a 1 minute increase in time is associated with between a 0.79% and 0.38% reduction in the odds of finding a gunnel in the quadrat. 
+
+(e) What quantity does $0.371980 + (-0.005899)600 = -3.16742$ estimate?
+
+The log odds of finding an gunnel at 10:00 am. 
+
+(f) Find the estimated odds ratio for an additional minute of time after midnight and interpret this odds ratio in context.
+
+The estimated odds ratio for finding a gunnel in the quadrat associated with a one minute increase in time is $e^{-0.005899}$ = 0.9941184. 
+
+(g) Give a 95% confidence interval for the odds ratio found in part (f) and interpret this interval in context.
+```{r}
+#CI
+exp(-0.005899 +c(-1, 1)*qnorm(0.975)*0.001049)
+#Getting them to Percentages
+(1- 0.9920766) *100
+(1- 0.9961644) *100
+```
+With 95% confidence a 1 minute increase in time is associated with between a 0.79% and 0.38% reduction in the odds of finding a gunnel in the quadrat. 
+
+(h) Find an estimate for the odds ratio for an additional hour or 60 minutes of time passing. Give a sentence interpreting the meaning of this number in simple language using the term "odds."
+```{r}
+exp(60*-0.005899)
+100-(0.7019171*100)
+```
+The estimated odds ratio for finding a gunnel in the quadrat associated with a sixty minute increase in time is $e^{60*-0.005899}$ = 0.7019171. Meaning a sixty minute increase in time is associated with a 29.8% reduction in the odds of finding a gunnel in the quadrat.
+
+# Q2 (SS 20.11) Space Shuttle.
+
+On January 27, 1986, the night before the space shuttle Challenger exploded, engineers at the company that built the shuttle warned National Aeronautics and Space Administration (NASA) scientists that the shuttle should not be launched because of predicted cold weather. Fuel seal problems, which had been encountered in earlier flights, were suspected of being associated with low temepratures. It was argued, however, that the evidence was inconclusive. The decision was made to launch, even though the temperature at launch time was 31 degrees Fahrenheit.
+
+The data below contain information on launch temperatures (in degrees Fahrenheit) and an indicator of O-ring failure for 24 space shuttle launches prior to the space shuttle Challenger disaster. 
+
+```{r size = 'small'}
+challenger <- Sleuth2::ex2011
+challenger |> head()
+```
+
+(a) Fit the logistic regression of O-ring failure (with `Yes` indicating failure) on temperature. Write down the fitted logistic regression model (in its logit representation) and note the standard error of the coefficients.
+```{r}
+lm_challenge <- glm(Failure ~ Temp, data= challenger, family = "binomial")
+summary(lm_challenge)
+```
+$logit[\pi(temperature)] = 10.875 - 0.171(temperature)$
+Where $\pi$ is the probability the rocket fails and temperature is the temperature outside at launch (in degrees Fahrenheit). 
+
+(b) Test whether the coefficient for temperature is 0 using a Wald test and report the corresponding $p$-value.
+```{r}
+summary(lm_challenge)
+```
+
+The p-value for the coefficient for temperature using a Wald test is 0.0400. As that value is less than the alpha value of 0.05 the coefficient for temperature is statistically significant and the temperature is associated with failure of a rocket. 
+
+(c) Test whether the coefficient for temperature is 0 using a likelihood ratio test.
+```{r}
+challenge_full <- glm(Failure ~ Temp, data= challenger, family = "binomial")
+challenge_null<- glm(Failure ~ 1, data= challenger, family = "binomial")
+anova(challenge_null, challenge_full, test = "Chisq")
+```
+The coefficient for temperature is statistically significant as the p-value is 0.01477 which is less than the alpha level of 0.05. This means that temperature is associated with failure of a rocket.
+
+(d) Give a 95% confidence interval for the odds ratio associated with a one degree increase in temperature and interpret this interval in context.
+```{r}
+#CI
+-0.17132 +c(-1, 1)*qnorm(0.975)*0.08344
+exp(-0.17132 +c(-1, 1)*qnorm(0.975)*0.08344)
+#Getting them to Percentages
+(1- 0.7154387) *100
+(1- 0.9922496) *100
+```
+The 95% confidence interval for the odds ratio is -0.33 to -0.0079. With 95% confidence a 1 degree increase in temperature is associated with between a 28.5% and 0.775% reduction in the odds of a rocket launch failing. 
+
+(e) What is the estimated log odds of O-ring failure at 31 degrees Fahrenheit? What is the estimated probability of failure? Construct and interpret a 95% confidence interval for this estimated probability.
+```{r}
+#Point estimate
+10.875 - 0.171*31
+exp(10.875 - 0.171*31)
+263.4859/ (263.4859+1)
+#CI
+expit <- function(x) exp(x)/(1 + exp (x))
+log.or <- predict(lm_challenge, newdata = data.frame(Temp = 31), se.fit = TRUE)
+log.or$fit; log.or$se.fit
+expit(log.or$fit)
+expit(log.or$fit + c(-1, 1)*qnorm(0.975)*log.or$se.fit)
+```
+The estimated log odds at 31 degrees Fahrenheit is 5.6. The estimated probability of failure is 99.6%. We are 95% confident that the probability of a rocket failing is between 0.3585645 and 0.9999918 for 31 degrees Fahrenheit. 
+
+(f) Why must the answer to part (e) be treated cautiously?
+
+It should be treated cautiously because the sample size was so small. There were only 24 observations so the error is really large (as we can see the probability spanned from as low as around 35% to as high as around 99%). So we can't say that there will be failure even though the point estimate shows a really high probability. 
+
+# Q3 Donner Party Interaction
+
+Let's return to our analysis of the survival chances for members of the Donner Party expedition and explore whether an interaction exists between sex and age. We will use the data from the *Statistical Sleuth* for this analysis, which focuses specifically on expedition members who were 15 years or older.
+
+```{r size = 'small'}
+#| message: false
+#| warning: false
+
+library(Sleuth2)
+donner <- Sleuth2::case2001
+```
+
+(a) Graphically assess the existance of an age by sex interaction on survival status by creating two side-by-side boxplots: one showing the association between age and survival status among men and the other showing the association between age and survival status among women. Write a few sentences summarizing what you observe, commenting in particular on whether these graphs are suggestive of an interaction effect and why.
+```{r}
+ggplot(
+  data= donner,
+  mapping= aes(
+    x= Age,
+    color= Status
+  )
+)+ geom_boxplot() + facet_wrap(vars(Sex), nrow = 1)
+```
+
+This shows that female members who died had a higher median age than females who survived. Meanwhile males members median age did not really change if they survived or died. This does suggest an interaction effect because the the median ages for death are significantly different for males than for females.
+
+(b) Fit the logistic regression of survival status on age, sex and the interaction of age and sex. Interpret the interaction term in context (e.g., by interpreting the odds ratios associated with age in the male subpopulation and in the female subpopulation) and provide the $p$-value (based on the Wald $z$ test) for the interaction term. Is this interaction statistically significant?
+```{r}
+inter_donner <- glm(Status ~ Age + Sex + Age*Sex, data = donner, family = "binomial")
+summary(inter_donner)
+exp(-0.16160 + -0.03248)
+```
+In the male subpopulation the estimated odds ratio for survival associated with a one year increase in age is $e^-0.03248$= 0.9680418. In the female subpopulation the estimated odds ratio for survival associated with a one year increase in age is $e^{-0.16160 + -0.03248}$= 0.823592. The p-value for the interaction term is 0.0865 which is greater than the alpha level of 0.05 so the interaction term is not statistically significant. 
+
+(c) Conduct a likelihood ratio test (i.e., ``drop in deviance'' test) for the interaction term. Give the $p$-value for this test and compare it to the Wald test $p$-value. Does you conclusion about the significance of the interaction term change? Explain.
+```{r}
+inter_donner <- glm(Status ~ Age + Sex + Age*Sex, data = donner, family = "binomial")
+donner.null <- glm(Status ~ Age + Sex, data = donner, family = "binomial")
+anova(donner.null, inter_donner, test = "Chisq")
+```
+
+The interaction term is a statistically significant predictor of survival as the p-value of 0.048 is less than the alpha value of 0.05. While in the Wald test the interaction term was not statistically significant in the likelihood ratio test it was significant as the p-value dropped just below 0.05. My conclusion about the significance of the interaction term does change depending on which test I am looking at.
+
+(d) Use the regression of survival status on age, sex and the interaction of age and sex to estimate the change in the odds of survival for a one year increase in age among men. Compute and interpret a 95% confidence interval for this association.
+```{r}
+summary(inter_donner)
+#CI
+exp(-0.03248 +c(-1, 1)*qnorm(0.975)*0.3571)
+```
+With 95% confidence, among male members of the Donner party a one year increase in age was associated with between a 0.48 and 1.94 times reduction in the odds of survival.
+
+(e) Use the regression of survival status on age, sex and the interaction of age and sex to estimate the change in the odds of survival for a one year increase in age among women. Compute and interpret a 95% confidence interval for this association. Based on this confidence interval, does the association between age and survival status appear to be statistically significant for women? 
+```{r}
+summary(inter_donner)
+#Point Estimate
+-0.03248 + -0.16160
+#CI
+exp(-0.19408 +c(-1, 1)*qnorm(0.975)*vcov(inter_donner)[2,4])
+100- (0.8256023*100)
+100 -(0.8215866*100)
+```
+With 95% confidence, among female members of the Donner party a one year increase in age was associated with between a 17.44% and 17.84% reduction in the odds of surviving the Donner Party. Based on this confidence interval the association between age and survival status does appear to to be statistically significant because the interval is relatively small, both estimates are around a 17% reduction so it appears that their is an association.
+
+(f) Compute and interpret the odds ratio for survival comparing women versus men who are all 30 years old. Repeat this calculation and interpretation for women and men who are 40 years old.
+```{r}
+#Women 30
+exp(0.31834 -0.03248 *30 + 6.92805 -0.16160*30)
+#Men 30
+exp(0.31834 -0.03248 *30)
+#Odds ratio
+4.153661/0.5188917
+#Women 40
+exp(0.31834 -0.03248 *40 + 6.92805 -0.16160*40)
+#Men 40
+exp(0.31834 -0.03248 *40)
+#Odds Ratio
+0.5964201/0.3749885
+```
+
+The odds of survival for women at age 30 are 8.004 times larger than the odds of survival for men at age 30. The odds of survival for women at age 40 are 1.59 times larger than the odds of survival for men at age 40. 
+
+# Q4 (S2 10.29) Intensive care unit: Quantitative predictors.
+
+The data in _ICU_ show information from a sample of 200 patients who were part of a larger study conducted in a hospital's Intensive Care Unit (ICU). Since an ICU often deals with serious, life-threatening cases, a key variable to study is patient survival, which is coded in the `Survive` variable as 1 if the patient lived to be discharged and 0 if the patient died. Among the possible predictors of this binary survival response are the following:
+
+* `Age`: age, in years
+* `AgeGroup`: categorical age, classified as 1 if the individual is young (under 40), 2 if the individual is middle age (50--69), and 3 if the individual is old (over 70)
+* `Sex`: classified as 1 if the individual is female and 0 otherwise 
+* `Infection`: infection status, classified as 1 if infection is suspected and 0 no infection is present or suspected 
+* `SysBP`: systolic blood pressure, measured in mmHg
+* `Pulse`: heart rate, in beats per minute
+* `Emergency`: type of admission to the ICU, classified as 1 if an emergency admission and 0 if elective
+
+Consider a multiple logistic regression model for survival using the three quantitative variables in the dataset: age, systolic blood pressure, and heart rate.
+```{r}
+data("ICU")
+lm_icu <- glm(Survive ~ Age + SysBP + Pulse, data= ICU, family = "binomial")
+summary(lm_icu)
+```
+
+(a) After running the three-predictor model, does it appear as through any of the three quantitative variables are not very helpful in the model to predict survival rates in the ICU? If so, use backward elimination to drop one or more of the predictors and refit the model before going on to the next part.
+```{r}
+lm_icu2 <- glm(Survive ~ Age + SysBP, data= ICU, family = "binomial")
+summary(lm_icu2)
+```
+
+It appears the variable pulse is not very helpful in the model to predict survival rates in the ICU as the pulse variables p-value is 0.8897 which is significantly above the alpha level of 0.05. Once that predictor was dropped all slopes had a p value under 0.05 so they were deemed significant and left in the model.
+
+(b) The first person in the dataset (ID \#4) is an 87-year-old woman who had a systolic blood pressure of 80 and a heart rate of 96 beats per minute when she checked into the ICU. What does your final model from part (a) say about this person's chance of surviving her visit to the ICU?
+```{r}
+exp(0.962471+ -0.028407 * 87 + 0.016831 *80)
+0.8500518/ (1+ 0.8500518)
+```
+The final model from part a says that this woman has a probability of 0.459 of surviving the ICU visit.
+
+(c) The patient with ID \#4 survived to be discharged from the ICU. Based on your answer to (b), would you say that this result (the patient surviving) was very surprising, mildly surprising, reasonably likely, or very likely?
+
+Based on the answer to b I would say that this result was mildly surprising because the predicted probability was below 50% chance of survival but it wasn't wildly below 50%. 
+
+# Q5 (10.30) Intensive care unit: Binary predictors.
+
+Continue using the _ICU_ data from the previous question. Consider a multiple logistic regression model for survival using the three binary variables in the dataset: sex, infection status, and emergency admission status.
+```{r}
+lm_icubinary <- glm(Survive ~ Sex + Infection + Emergency, data = ICU, family = "binomial")
+summary(lm_icubinary)
+```
+
+(a) First, consider each of the three binary variables individually as predictors in separate simple logistic regression models for survival. Comment on the effectiveness of each of the sex, infection, and emergency indicators as predictors of ICU survival on their own.
+```{r}
+lm_icu_sex <- glm(Survive ~ Sex, data = ICU, family = "binomial")
+summary(lm_icu_sex)
+lm_icu_infec <- glm(Survive ~ Infection, data = ICU, family = "binomial")
+summary(lm_icu_infec)
+lm_icu_emer <- glm(Survive ~ Emergency, data = ICU, family = "binomial")
+summary(lm_icu_emer)
+```
+On its own sex is not a good predictor in a simple logistic regression model for survival because it's p value is 0.771 which is significantly higher than the alpha value of 0.05. Infection is a good predictor in a simple logistic regression model for survival because it's p value is 0.0113, below 0.05. Finally emergency is a good predictor in a simple logistic regression model for survival because it's p value is 0.00335, below 0.05.
+
+(b) A nice feature of the multiple linear model for the log odds is that we can easily use several binary predictors in the same model. Do this to fit the three-predictor model for ICU survival as a function of the sex, infection, and emergency indicators. How does the effectiveness of each predictor in the multiple model compare to what you found when you considered each individually?
+```{r}
+lm_icubinary <- glm(Survive ~ Sex + Infection + Emergency, data = ICU, family = "binomial")
+summary(lm_icubinary)
+```
+While the p values of each of the predictors has shifted the overall trend is the same. Sex is not a good predictor as it's p value (0.88617) is significantly higher than the alpha level of 0.05. Both infection (p value 0.04173) and emergency (0.00571) are significant predictors as their p values are less than the alpha value of 0.05. So a similar conclusion is reached as the simple logistic regression models, sex is not a good predictor, emergency status and infection status are good predictors.
+
+(c) The first person in the dataset (ID \#4) is an 87-year-old woman who had an infection when she was admitted to the ICU on an emergency basis. What does the three-predictor model in part (b) say about this person's chances of surviving her visit to the ICU?
+```{r}
+exp(3.49638 + 0.05408 + -0.75755 + -2.07488)
+2.05039/ (1+ 2.05039)
+```
+The three-predictor model in part (b) says that this person has a 0.672 probability of surviving the visit to the ICU.
+
+(d) The patient with ID \#4 survived to be discharged from the ICU. Based on your answer to (c), would you say that this result (the patient surviving) was very surprising, mildly surprising, reasonably likely, or very likely?
+
+Reasonably likely because the probability of survival was over 50% but not by a huge margin.
+
+(e) Does the model based on the three binary predictors in this exercise do a better job of modeling survival rates than the model based on the three quantitative predictors that you used at the start of the previous exercise? Give a justification for your answer.
+
+In this exercise the model based on the three binary predictors did a better job of modeling survival rates than the model based on the three quantitative predictors. This is because the model with the binary predictors predicted the 87 year old women was more likely to survive, which she ended up doing. The other model predicted her more likely to die which she didn't end up doing. As the binary model had a probability that favored the outcome of the actual data for this exercise it did a better job modeling. 

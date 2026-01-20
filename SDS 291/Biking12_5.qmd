@@ -1,0 +1,617 @@
+---
+title: "Weather and Rented Bikes in Seoul, South Korea"
+author: Ella Sommerfeld and Mars Ikeda
+format: pdf
+editor: source
+bibliography: bike.bib
+csl: apa.csl
+---
+
+```{r}
+#| include: false
+
+#loading packages and data
+library(tidyverse)
+library(janitor)
+library(dplyr)
+library(knitr)
+library(car)
+library(GGally)
+library(broom)        
+library(kableExtra)
+library(lattice)
+raw_bike <- "SeoulBikeData.csv"
+bike <- read_csv(raw_bike, locale=locale(encoding="latin1"))
+bike <- clean_names(bike)
+
+#Creating new data Set
+bikes <- bike |> filter(hour == 18)
+bikes <- clean_names(bikes)
+bikes <- bikes|> filter(functioning_day== "Yes")
+
+#Switching rain to binary
+
+bikes$rain <- bikes$rainfall_mm
+
+bikes$rain[bikes$rain == 0] <- 0
+bikes$rain[bikes$rain >= 0.05] <- 1
+
+bikes$snow <- bikes$snowfall_cm
+
+bikes$snow[bikes$snow == 0] <- 0
+bikes$snow[bikes$snow >= 0.05] <- 1
+```
+
+# Abstract
+
+In Seoul, South Korea the weather conditions were reported alongside the total number of bikes rented from Ttareungi (Seoul’s public 24-hour bike rental service) for each hour of the day from 2017 to 2018 in order to understand what weather factors impact people's choice to rent a bike. 6:00 p.m. was selected as the time of study as it had the most bikes rented on average. All days where the bike rental service was non-functioning were also filtered from the data leaving 353 observations. Dew point temperature, the season, and humidity were not variables studied due to multicollinearity with temperature. Running stepwise selection on the remaining seven variables it was found that temperature (degrees Fahrenheit), $temperature^2$, visibility (10m), solar radiation (MJ/m2), if it rained, if it snowed, and if it was a holiday are statistically significant predictors of rented bike count. There is a violation of independence but all other conditions are met for this model. Temperature is particularly useful in determining how many people rent a bike and has a quadratic relationship with the number of bikes rented.
+
+# Introduction to Research Question
+
+Having a stronger understanding of what influences people to choose to use public bike rentals can help government providers of bikes know when to expect surges in use according to weather predictions and modeling, thus allowing them to adjust supplies accordingly. More accurate supply of bikes means more users at peak times. The use of bikes as an alternative to cars in particular is linked to better air quality and lower noise levels [@UCLA]. Korea's second largest sector in terms of greenhouse gas emissions is transportation according to @bikeenviro, so an increase in a mode of transportation that produces less emissions would be environmentally beneficial. Which is why our research question is: What weather variables have the greatest impact on the evening commute of Koreans in the city of Seoul who have the option of using the Ttareungi, or Seoul public bike share, to rent a bike for their trip? Our data is of the number of public bicycles rented in Seoul, the time of day, as well as the 14 weather variables at that time. The data goes from 2017 to 2018. Each observation captures an hour in Seoul as well as number of bikes rented and the weather variables' values. The full data set includes 8,760 times the number of bikes rented was recorded. As 6:00 p.m. has on average the highest amount of rented bikes compared to all other hours of the day it was selected for study. As we are only interested in looking at the 6:00 p.m. time slot and days where the bike rental service was functioning, we will be using 353 of the orginal 8,760 observations.
+
+Our first hypothesis is that multiple variables will play a part in the number of bicycles rented. Our null hypothesis is that none of the variables studied will have an impact on the number of bike rentals.
+Our population model for this test is:
+
+$E[bikes| temperature, wind, visibility, solar radation, rainfall, snowfall, season spring,$
+$season summer,season fall, holiday, humidity, dew point]= \beta_0 + \beta_1(temperature) + \beta_2(temperature)^2 + \beta_3 (wind) + \beta_4 (visibility) + \beta_5(solar radation) + \beta_6(rainfall) + \beta_7(snowfall) + \beta_8(season spring) + \beta_9 (season summer) + \beta_10 (season fall) + \beta_11(holiday) + \beta_12(humidity) + \beta_13(dew point)$
+
+
+Where bikes is the number of bikes rented and temperature is the temperature outside in degrees Celsius. Wind is the wind speed in m/s, visibility is the visibility at 10 m, solar radiation is the solar radiation in MJ/m2, rainfall is the rainfall in mm, snowfall is the snowfall in cm, season spring is if the season is spring, season summer is if the season is summer, season fall is if the season is fall, holiday is if it is a holiday or not, humidity is the percent humidity, and dew point is the dew point temperature in Celsius. 
+
+According to a study of bike rider's diaries in Rotterdam in 2013, temperature had the most effect on individual riders' choice of mode of transportation [@96d60219-fdce-3dd6-b45a-9a5e90698b3b]. Is this also true in Seoul, Korea in 2017 to 2018? Our alternative hypothesis is that, similar to Rotterdam, very high and very low temperatures will have a dampening effect on the number of bikes rented. For this question, our null hypothesis is that temperature will have no relationship to the number of bikes rented. We will evaluate the temperature hypothesis by performing a two-sided t test on the slope of the quadratic variable temperature to test if it is significant.
+Our population model for this test is:
+$$E[bikes| temperature]= \beta_0 + \beta_1(temperature) + \beta_2(temperature)^2$$
+Where bikes is the number of bikes rented and temperature is the temperature outside in degrees Celsius.
+
+# Methods
+
+```{r}
+#| label: fig-temp
+#| fig-cap: "Scatterplot of Temperature vs. Rented Bike Count"
+#| echo: false
+#| warning: false
+
+ggplot(
+  data = bikes,
+  mapping = aes(
+    x = temperature_c,
+    y = rented_bike_count,
+  )
+) + 
+  geom_point() + scale_y_continuous(name = "Rented Bikes") +  scale_x_continuous(name= "Temperature (Degrees Celsius)") + geom_smooth(method="auto")
+```
+
+```{r}
+#| label: fig-vis
+#| fig-cap: "Scatterplot of Visibility vs. Rented Bike Count"
+#| echo: false
+
+ggplot(
+  data = bikes,
+  mapping = aes(
+    x = visibility_10m,
+    y = rented_bike_count,
+  )
+) + 
+  geom_point() + scale_y_continuous(name = "Rented Bikes") +  scale_x_continuous(name= "Visibility (10m)")
+```
+
+```{r}
+#| label: fig-sol
+#| fig-cap: "Scatterplot of Solar Radiation vs. Rented Bike Count"
+#| echo: false
+
+ggplot(
+  data = bikes,
+  mapping = aes(
+    x = solar_radiation_mj_m2,
+    y = rented_bike_count,
+  )
+) + 
+  geom_point() + scale_y_continuous(name = "Rented Bikes") +  scale_x_continuous(name= "Solar Radiation (MJ/m2)")
+```
+
+```{r}
+#| label: fig-humid
+#| fig-cap: "Scatterplot of Humidity vs. Rented Bike Count"
+#| echo: false
+
+ggplot(
+  data = bikes,
+  mapping = aes(
+    x = humidity_percent,
+    y = rented_bike_count,
+  )
+) + 
+  geom_point() + scale_y_continuous(name = "Rented Bikes") +  scale_x_continuous(name= "Humidity (%)")
+```
+
+```{r}
+#| label: fig-wind
+#| fig-cap: "Scatterplot of Wind Speed vs. Rented Bike Count"
+#| echo: false
+
+ggplot(
+  data = bikes,
+  mapping = aes(
+    x = wind_speed_m_s,
+    y = rented_bike_count,
+  )
+) + 
+  geom_point() + scale_y_continuous(name = "Rented Bikes") +  scale_x_continuous(name= "Wind Speed (m/s)")
+```
+
+```{r}
+#| label: tbl-Seasons
+#| tbl-cap: "Table of Temperature, Snowfall, Rainfall, and Number of Rented Bikes Per Season"
+#| echo: false
+
+bikes |>
+  group_by(seasons) |>
+  summarize(
+    n= n(),
+    "Mean Temperature" = mean(temperature_c),
+    "Mean Snowfall" = mean(snowfall_cm),
+    "Mean Rainfall" = mean(rainfall_mm),
+    "Mean Bikes Rented" = mean(rented_bike_count),
+  ) |>
+  arrange(desc(n)) |>
+  head() |>
+  kable(digits = round(1))
+```
+
+The data was collected from the Ttareungi, South Korea's public bike share service from 2017 to 2018. The data is from the UC Irvine Machine Learning Repository and was donated in February of 2020 [@unknown_seoul_2020]. The data was filtered to only include data collected when it was 6:00 pm to reduce independence violations. The highest average amount of bikes rented was at 6:00 pm, which is why we selected that time to work with. Additionally any days that the rental bike company was not functioning were filtered from the data. The new data set, with 353 observations, has 11 variables of interest: number of bikes rented, temperature in degrees Celsius, wind speed in m/s, visibility at 10 m, solar radiation in MJ/M2, rainfall in mm, snowfall in cm, the season, if it was a holiday or not, the percent humidity, and the dew point temperature in Celsius. Snowfall and rainfall were also converted to categorical variables. For snowfall 0 meaning no snow, 1 meaning snow and for rainfall 0 meaning no rain and 1 meaning rainfall.  
+
+This data set shows a somewhat strong positive quadratic relationship between temperature and rented bike count with the peak around 27 degrees Celsius (@fig-temp). Visibility and solar radiation show a positive somewhat linear relationship with the number of bikes rented (@fig-vis, @fig-sol). Humidity and wind speed all show no clear relationship with the number of bikes rented (@fig-humid, @fig-wind). Additionally the winter season has less bikes rented on average, while summer has the most bikes rented on average (@tbl-Seasons).
+
+First a multiple linear regression model will be generated with temperature, humidity, wind speed, visibility, dew point temperature, solar radiation, rainfall, snowfall, seasons, and if it was a holiday or not as explanatory variables and the number of rented bikes as the response variable. Then the explanatory variables will be transformed until all the conditions for linear regression are met. The VIF of the model will be evaluated and any mutlicollinear variables will be removed (having a VIF higher than 5). We will then test for possible outliers and remove any of these unusual points if they are particularly unusual (high leverage, cook's distance, and standardized residual). We will then run stepwise selection on the model. From there we will evaluate the outcome and determine the best terms for the model. These terms would have a low p-value (less than 0.05) and be selected from the initial stepwise selection. If the quadratic term of temperature ends up in this final model than a t test will conducted on the term to see if it is significant. An overall F test will also be conducted on the model to determine if any of the coefficients are significant.
+
+
+# Results
+
+Our final population model is:
+
+$E[bikes| temperature, visibility, solar, rain, snow, holiday]= \beta_0 + \beta_1(temperature) + \beta_2(temperature)^2 + \beta_3 (visibility) + \beta_4(solar) + \beta_5(rain) + \beta_6(snow) + \beta_7(holiday)$
+
+Where bikes is the number of bikes rented and temperature is the temperature outside in degrees Celsius. Visibility is the visibility at 10 m, solar is the solar radiation in MJ/m2, rain is if it rained (1) or not (0), snowfall is if it snowed (1) or not (0), and holiday is if it is a holiday (0) or not (1). 
+
+```{r}
+#| label: tbl-confid
+#| tbl-cap: "Table of Confidence Intervals"
+#| echo: false
+step_lm_bike_binary <- lm(rented_bike_count ~ temperature_c + visibility_10m + 
+                     I(temperature_c^2) + solar_radiation_mj_m2 + 
+                     rain + snow + holiday, data= bikes)
+confid <- confint(step_lm_bike_binary)
+kable(confid)
+```
+
+```{r}
+#| label: tbl-Results
+#| tbl-cap: "Table of Results"
+#| echo: false
+biketbl <- step_lm_bike_binary |> tidy()
+#Making Table
+biketbl |> kbl(col.names = c("", "Coefficients", "Std. Error", "t-value", "p-value"), align = "c", booktabs = T, linesep="") |> kable_classic(full_width = F, latex_options = c("HOLD_position"))
+```
+
+The model in @tbl-Results meets all technical conditions for interference expect the independence condition. It fails to pass the independence condition as each bike was rented from a bike rental station which make the data clustered.
+
+For our first hypothesis, the overall F test, the $p$ value had a value less than 2.2e-16 meaning at least one term in our model is significant. Therefore, we reject the null hypothesis that none of the weather variables measured had no effect on bicycle rentals at 6:00 p.m. in Seoul, South Korea from 2017-2018. By conducting individual t tests on each variable we find that temperature, $temperature^2$, visibility, solar radiation, if it was raining, if it was snowing, and if it was a holiday were significant predictors of the number of bikes rented at 6:00 p.m. in Seoul, South Korea from 2017 to 2018 (@tbl-Results; @tbl-confid).
+
+For the second hypothesis we tested, if temperature was a significant predictor of rented bike count, the results of our fitted model are that the quadratic temperature coefficient was significant (95% CI: -2.18 to -1.27; $p$ = 4.77e-13). Meaning we reject the null hypothesis that quadratic temperature has no effect on bicycle rental in Seoul, South Korea from 2017 to 2018 at 6:00 p.m. This matches with the quadratic temperature results of @96d60219-fdce-3dd6-b45a-9a5e90698b3b, which stated bicycle use was lower at very high and very low temperatures (indicating a possible quadratic relationship). 
+
+Our model predicts that an increase from 27 degrees Celsius to 28 degrees Celsius is associated with a 1.41 mean increase in rented bike count. While an increase from 28 to 29 degrees Celsius is associated with a 2.038 mean decrease in rented bike count. This suggests that from around -13.0 degrees Celsius (the minimum temperature recorded in the data set) to about 28 degrees Celsius the average amount of bikes rented increases. From about 28 degrees Celsius to 37.8 degrees Celsius (the maximum temperature recorded in the data set) the average amount of rented bikes decreases.
+
+# Conclusion
+
+Our model set out to answer if any of the measured variables were significant to predicting rented bike count and specifically if temperature as a quadratic variable was significant to predicting rented bike count. Our final model suggests that $temperature^2$ is a statistically significant predictor of rented bike count and that some of the measured variables were significant to predicting rented bike count. Because the technical condition of independence is not met for this model a causation can not be stated between weather and number of bikes rented. Additionally this data was collected in 2017 to 2018 before the pandemic which caused more people to work from home and possibly not need to bike into work. These results can not generalize the population in Seoul, South Korea now but they can provide context and a background for where research might want to go next.
+
+With further studies the causation between the of number of bikes rented and weather conditions could be discovered. If a causation between weather and rented bike count was determined future campaigns to promote biking could create reasons to bike in poorer conditions. For example for cold temperature they could hand out free gloves that could be worn while biking in cold temperatures to try to persuade people to bike in the cold with the hope that the number of bikes rented on colder days would increase. If these campaigns could increase the number of rented bikes in poorer weather conditions it would help lower greenhouse gas emissions and noise pollution.
+
+Overall, while our model can not establish a causation between weather, if it was a holiday or not and rented bike count it can signal that these variables have an association with rented bike count. Further studies of rented bikes and weather conditions and recording if the day was a holiday or not should be conducted as from our model it seems there is an association. Temperature as a quadratic variable especially should be studied further.
+
+# R Appendix
+
+```{r}
+#Loading Data
+
+raw_bike <- "SeoulBikeData.csv"
+bike <- read_csv(raw_bike, locale=locale(encoding="latin1"))
+bike <- clean_names(bike)
+
+#Creating New Data Set
+bikes <- bike |> filter(hour == 18)
+bikes <- clean_names(bikes)
+bikes <- bikes|> filter(functioning_day== "Yes")
+```
+
+```{r}
+#Summary stats table
+#Summary of Temp
+bikes |>
+  summarize(n = n(),
+          median = median(temperature_c),
+          sd = sd(temperature_c),
+          mean = mean(temperature_c))
+
+#Summary of Humd
+bikes |>
+  summarize(n = n(),
+          median = median(humidity_percent),
+          sd = sd(humidity_percent),
+          mean = mean(humidity_percent))
+
+#Summary of Wind
+bikes |>
+  summarize(n = n(),
+          median = median(wind_speed_m_s),
+          sd = sd(wind_speed_m_s),
+          mean = mean(wind_speed_m_s),
+          q1 = quantile(wind_speed_m_s, 0.25),
+          q3 = quantile(wind_speed_m_s, 0.75))
+2.9-1.5
+
+#Summary of Vis
+bikes |>
+  summarize(n = n(),
+          median = median(visibility_10m),
+          sd = sd(visibility_10m),
+          mean = mean(visibility_10m),
+          q1 = quantile(visibility_10m, 0.25),
+          q3 = quantile(visibility_10m, 0.75))
+2000-1217
+
+#Summary of Dew Point
+bikes |>
+  summarize(n = n(),
+          median = median(dew_point_temperature_c),
+          sd = sd(dew_point_temperature_c),
+          mean = mean(dew_point_temperature_c),
+          q1 = quantile(dew_point_temperature_c, 0.25),
+          q3 = quantile(dew_point_temperature_c, 0.75))
+15.7--4.6
+
+#Summary of Solar
+bikes |>
+  summarize(n = n(),
+          median = median(solar_radiation_mj_m2),
+          sd = sd(solar_radiation_mj_m2),
+          mean = mean(solar_radiation_mj_m2),
+           q1 = quantile(solar_radiation_mj_m2, 0.25),
+          q3 = quantile(solar_radiation_mj_m2, 0.75))
+.7-.03
+
+#Summary of Rain
+bikes |>
+  summarize(n = n(),
+          median = median(rainfall_mm),
+          sd = sd(rainfall_mm),
+          mean = mean(rainfall_mm),
+           q1 = quantile(rainfall_mm, 0.25),
+          q3 = quantile(rainfall_mm, 0.75))
+
+#Summary of Snow
+bikes |>
+  summarize(n = n(),
+          median = median(snowfall_cm),
+          sd = sd(snowfall_cm),
+          mean = mean(snowfall_cm),
+          q1 = quantile(snowfall_cm, 0.25),
+          q3 = quantile(snowfall_cm, 0.75))
+
+#Figuring out how many days were rainy/ not rainy
+
+expbikes <- bikes |> filter(rainfall_mm == 0)
+expbikes |> group_by(rainfall_mm) |> summarize(no_rain_days = n())
+
+#Non-Rainy Days= 327
+
+353-327
+
+#Rainy Days = 26
+
+#Figuring out how many days were snowy/ not snowy
+
+expbikes2 <- bikes |> filter(snowfall_cm == 0)
+expbikes2 |> group_by(snowfall_cm) |> summarize(no_snow_days = n())
+
+#Non-Snowy Days= 339
+
+353-339
+
+#Snowy Days = 14
+
+#Summary of Seasons
+
+bikes |> group_by(seasons) |>
+  summarize(n = n(),)
+
+#Summary of Holiday
+
+bikes |> group_by(holiday) |>
+  summarize(n = n(),)
+```
+
+```{r}
+#Final table
+
+summary_stat_tbl <- tibble(
+  Varaible = c("Temperature (degrees Celsius)", "Hudmitity (%)",
+               "Wind Speed (m/s)", "Visibility (10m)", 
+               "Dew Point Temperature (degrees Celsius)", 
+               "Solar Radiation (MJ/m2)", "Days it Rained", 
+               "Days it Snowed", "Season: Winter", "Season: Summer", 
+               "Season: Spring", "Season: Autumn", "Holiday", 
+               "Not a Holiday"),
+  Summary_Statistics = c("15.2+/-12.3", "50.9+/-19.3", "2.3 [1.4]", 
+                         "1899 [783]", "5.3 [20.3]", "0.22 [0.67]", 
+                         "26 (7.4%)", "14 (4.0%)", "90(25.5%)", 
+                         "92 (26.1%)", "90(25.5%)", "81 (22.9%)", "
+                         17 (4.8%)", "336 (95.2%)"))
+```
+
+```{r}
+#| label: tbl-summary
+#| tbl-cap: "Table of Summary Statistics for Varaibles"
+kable(summary_stat_tbl)
+```
+@tbl-summary shows the summary statistics for each varaible. Rows with a number +/- another number is the mean +/- the standard deviation and was used for variables whose data was not heavily skewed. For other numerical variables with skewed data the median was recorded with the interquartile range in brackets []. For categorical variables the number of observations that fell under that description (for example the season spring) is the first number. The number in parentheses is the percentage of the overall data that category represents ().
+
+```{r}
+#Quadratic Multiple Linear Regression Model with Temperature Squared
+
+seoulBike.quad.lm <- lm(rented_bike_count ~ temperature_c + I(temperature_c^2),
+                        data = bikes)
+summary(seoulBike.quad.lm)
+```
+
+@fig-temp shows a quadratic relationship between temperature and rented bike count. Do to the trend in the scatterplot this variable will be transformed to be: $\beta(temperature) + \beta(temperature^2)$.
+
+```{r}
+#Converting Snowfall/Rainfall to binary
+
+bikes$rain <- bikes$rainfall_mm
+
+bikes$rain[bikes$rain == 0] <- 0
+bikes$rain[bikes$rain >= 0.05] <- 1
+
+bikes$snow <- bikes$snowfall_cm
+
+bikes$snow[bikes$snow == 0] <- 0
+bikes$snow[bikes$snow >= 0.05] <- 1
+```
+
+```{r}
+#Creating Intercept Only Model
+
+intercept_bike <- lm(rented_bike_count ~ 1, data= bikes)
+
+#Creating Model Snowfall/ Rainfall Not Binary
+
+SR_bike_full_model_nb <-lm(rented_bike_count ~ temperature_c + I(temperature_c^2) + wind_speed_m_s + visibility_10m + solar_radiation_mj_m2 + rainfall_mm + snowfall_cm + holiday, data = bikes)
+  
+#Running Stepwise Selection
+
+step(intercept_bike, scope = list(lower = intercept_bike, upper = SR_bike_full_model_nb), 
+      direction = "both")
+
+#Stepwise Model
+
+step_lm_bike <- lm(rented_bike_count ~ temperature_c + visibility_10m + 
+                     I(temperature_c^2) + solar_radiation_mj_m2 + 
+                     rainfall_mm + holiday, data= bikes)
+summary(step_lm_bike)
+```
+
+As the median snowfall and the median rainfall are both zero with an interquartile range of zero the variables were converted to binary variables. For the variable rainfall 0 indicated it didn't rain and 1 indicated it did and for the variable snowfall 0 indicated it did not snow and 1 indicated it did. Additionally when comparing the final model produced from stepwise selection for when rainfall and snowfall were continuous variables to the model produced from stepwise selection for when rainfall and snowfall are categorical variables the adjusted $R^2$ and $R^2$ are higher in the model with rainfall and snowfall as binary variables. So rainfall and snowfall were used as binary variables for the final model.
+
+```{r}
+#| label: fig-multi
+#| fig-cap: "Scatterplot of Snowfall vs. Rented Bike Count"
+#Snowfall and Season
+ggplot(
+  data = bikes,
+  mapping = aes(
+    x = snowfall_cm,
+    y= rented_bike_count,
+    color= seasons
+  )
+) + 
+  geom_point() + scale_y_continuous(name = "Rented Bikes") +  
+  scale_x_continuous(name= "Snowfall (cm)")
+```
+
+```{r}
+#Making New Columns
+
+vifbikes <- bikes
+vifbikes$seasonsummer <- vifbikes$seasons
+vifbikes$seasonspring <- vifbikes$seasons
+vifbikes$seasonfall <- vifbikes$seasons
+```
+
+```{r}
+#Assigning Numbers Summer
+
+vifbikes$seasonsummer[vifbikes$seasonsummer== "Summer"] <- 1
+vifbikes$seasonsummer[vifbikes$seasonsummer== "Winter"] <- 0
+vifbikes$seasonsummer[vifbikes$seasonsummer== "Spring"] <- 0
+vifbikes$seasonsummer[vifbikes$seasonsummer== "Autumn"] <- 0
+
+#Assigning Numbers Spring
+
+vifbikes$seasonspring[vifbikes$seasonspring== "Spring"] <- 1
+vifbikes$seasonspring[vifbikes$seasonspring== "Summer"] <- 0
+vifbikes$seasonspring[vifbikes$seasonspring== "Winter"] <- 0
+vifbikes$seasonspring[vifbikes$seasonspring== "Autumn"] <- 0
+
+#Assigning Numbers Fall
+
+vifbikes$seasonfall[vifbikes$seasonfall== "Autumn"] <- 1
+vifbikes$seasonfall[vifbikes$seasonfall== "Winter"] <- 0
+vifbikes$seasonfall[vifbikes$seasonfall== "Spring"] <- 0
+vifbikes$seasonfall[vifbikes$seasonfall== "Summer"] <- 0
+```
+
+```{r}
+#Testing for high VIF
+
+#Accounting for Multicolinearity by Looking at VIF
+
+bike_long.lm <- lm(rented_bike_count ~ temperature_c + 
+                     humidity_percent + wind_speed_m_s + 
+                     visibility_10m + dew_point_temperature_c + 
+                     solar_radiation_mj_m2 + rain + snow + 
+                     seasonspring + seasonfall + seasonsummer + 
+                     holiday, data = vifbikes)
+
+vif(bike_long.lm)
+
+#Checking Model
+
+lm_vifbikes_check <- lm(rented_bike_count ~ temperature_c + 
+                          wind_speed_m_s + visibility_10m + 
+                          solar_radiation_mj_m2 + rain +
+                          snow + holiday, data = vifbikes)
+vif(lm_vifbikes_check)
+```
+
+As seen in @fig-multi seasons and snowfall being multicollinear was a concern so the seasons data was transformed into numerical data (0's and 1's instead of "Summer" or "Spring"). Temperature, dew point temperature, humidity, and the season of summer all have a very high VF (greater than 5). So, humidity, dew point temperature, and season were excluded. The variable temperature was kept as one of our hypotheses is to test if temperature is a significant predictor of the number of rented bikes.
+
+```{r}
+#Creating a Full Model for Stepwsie to Evaluate
+SR_bike_full_model <-lm(rented_bike_count ~ temperature_c + I(temperature_c^2) 
+                         + wind_speed_m_s + visibility_10m + 
+                          solar_radiation_mj_m2 + rain + snow + holiday, 
+                        data = bikes)
+```
+
+```{r}
+#Generating Data for Finding Outliers
+
+outliers_lev <- augment(SR_bike_full_model)
+outliers_sra <- augment(SR_bike_full_model)
+outliers_srb <- augment(SR_bike_full_model)
+outliers_cooksd <- augment(SR_bike_full_model)
+outliers_lev2 <- augment(SR_bike_full_model)
+outliers_sra2 <- augment(SR_bike_full_model)
+outliers_srb2 <- augment(SR_bike_full_model)
+
+#Evaluating Unusual Points
+
+outliers_lev <- outliers_lev |> filter(.hat >= 18/353)
+outliers_sra <- outliers_sra |> filter(.std.resid >= 2)
+outliers_srb <- outliers_srb |> filter(.std.resid <= -2)
+outliers_cooksd <- outliers_cooksd |> filter(.cooksd >= 0.5)
+
+#Seeing if Points Overlap in Areas of Unusualness
+
+outliers_lev_overlap <- outliers_lev |> filter(.std.resid >= 2)
+outliers_lev_overlap2 <- outliers_lev |> filter(.std.resid <= -2)
+
+#Evaluating Highly Unusual Points
+
+outliers_lev2 <- outliers_lev |> filter(.hat >= 27/353)
+outliers_sra2 <- outliers_sra |> filter(.std.resid >= 3)
+outliers_srb2 <- outliers_srb |> filter(.std.resid <= -3)
+
+```
+
+No points had a unusually high cook's distance (above 0.5). No points had both a high standardized residual (above 2 or below -2) and a high leverage (above 2(8+1)/353). So no points were excluded from the data set. 
+
+```{r}
+#Running Stepwise Selection
+
+step(intercept_bike, scope = list(lower = intercept_bike, upper = SR_bike_full_model), 
+      direction = "both")
+
+#Creating Stepwise Model (binary)
+
+step_lm_bike_binary <- lm(rented_bike_count ~ temperature_c + visibility_10m + 
+                     I(temperature_c^2) + solar_radiation_mj_m2 + 
+                     rain + snow + holiday, data= bikes)
+summary(step_lm_bike_binary)
+
+#Interpretation of Temperature in Final Model
+
+96.23 + -1.724 * (2 * 27) + -1.724
+96.23 + -1.724 * (2 * 28) + -1.724
+confint(step_lm_bike_binary)
+
+```
+
+```{r}
+#Checking Conditions on the Stepwise Model
+
+# extract resid
+
+   resid_lm_bike2 <- data.frame(residuals = step_lm_bike_binary$residuals,
+   fitted = step_lm_bike_binary$fitted.values)
+   resid_g2 <- data.frame(residuals = step_lm_bike_binary$residuals)
+   gstep_lm_bike2 <- bikes |> mutate(resid = resid_g2)
+```
+
+```{r}
+#| label: fig-residtemp
+#| fig-cap: "Residual Plot of Temperature"
+ # create resid plot Temperature
+   
+   gstep_lm_bike2 |> ggplot(aes(x = temperature_c, y = resid$residuals)) + 
+     geom_point() + 
+     geom_hline(yintercept = 0, col = "red") +
+     xlab("Temperature") + ylab("Residuals") + theme_bw(12)
+```   
+   
+```{r}
+#| label: fig-residvisi
+#| fig-cap: "Residual Plot of Visibility"
+# create resid plot Visibility
+   
+   gstep_lm_bike2 |> ggplot(aes(x = visibility_10m, y = resid$residuals)) + 
+     geom_point() + 
+     geom_hline(yintercept = 0, col = "red") +
+     xlab("Visibility") + ylab("Residuals") + theme_bw(12)
+```
+
+```{r}   
+#| label: fig-residtemp2
+#| fig-cap: "Residual Plot of Temperature^2"
+# create resid plot Temperature^2
+   
+   gstep_lm_bike2 |> ggplot(aes(x = I(temperature_c^2), y = resid$residuals)) + 
+     geom_point() + 
+     geom_hline(yintercept = 0, col = "red") +
+     xlab("Temperature^2") + ylab("Residuals") + theme_bw(12)
+```   
+   
+```{r}   
+#| label: fig-residradi
+#| fig-cap: "Residual Plot of Solar Radiation"
+# create resid plot Solar Radiation
+   
+   gstep_lm_bike2 |> ggplot(aes(x = solar_radiation_mj_m2, y = resid$residuals)) + 
+     geom_point() + 
+     geom_hline(yintercept = 0, col = "red") +
+     xlab("Solar Raditation") + ylab("Residuals") + theme_bw(12)
+``` 
+     
+```{r}
+#| label: fig-qq
+#| fig-cap: "QQ Plot"
+# QQ Plot
+   
+qqnorm(resid(step_lm_bike_binary)) 
+qqline(resid(step_lm_bike_binary))
+```
+
+For the model the linearity condition is met for each variable as visibility, temperature, and solar radiation all have residual plots with no clear pattern (@fig-residtemp, @fig-residvisi, @fig-residtemp2, @fig-residradi). For this model the independence assumption is violated. The observations are clustered around Seoul as each bike rented came from a rental station. As our data only had the total number of rented bikes we couldn't choose a geographical location to focus on which would have solved this violation. Normality is met as the points roughly follow the Q-Q plot line (@fig-qq). Finally, equal variance is met. Temperature as a squared term has a residual plot that does not show a clear fan shape so temperature passes the equal variance condition. Temperature, solar radiation, and visibility all have no fan shape in their residual plots and thus the condition equal variance is met (@fig-residtemp, @fig-residvisi, @fig-residtemp2, @fig-residradi).
+
+# Bibliography
+
+```{=tex}
+\setlength{\parindent}{-0.2in}
+\setlength{\leftskip}{0.2in}
+\setlength{\parskip}{8pt}
+```

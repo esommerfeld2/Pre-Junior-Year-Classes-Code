@@ -1,0 +1,34 @@
+---
+title: "SeaLionPracticeEnviroModeling"
+format: pdf
+editor: visual
+---
+
+
+```{r}
+# Load packages
+library(dplyr)
+library(mapdata)
+library(maptools)
+library(mgcv)
+library(ggplot2)
+library(tidyverse)
+```
+
+# Load data points
+#This won't work because I don't have the data anymore but here is the code :)
+sealion <- read.csv("/cloud/project/Practice California Sea Lion Data")
+
+# Get a look at the data
+View(sealion)
+
+# Plot the presabs points
+map_background <- maps::map('worldHires', fill=T, col='transparent', xlim=c(-135,-115), ylim=c(25,48)) # standardize assignment operator
+back.IDs <- sapply(strsplit(map_background$names, ":"), function(x) x[1])
+back.sp <- map2SpatialPolygons(map_background, IDs=back.IDs, proj4string=CRS("+proj=longlat +datum=WGS84")) # pulling from another program that is looking at the specific region of california and defining the projection properly
+
+# Make a copy of sea lion data for plotting
+toplot <- sealion
+# Change the type of the data points
+coordinates(toplot) <- ~lon+lat
+points(toplot, pch=16, col=rgb(1, 0, 0, alpha=0.5), cex=0.3)

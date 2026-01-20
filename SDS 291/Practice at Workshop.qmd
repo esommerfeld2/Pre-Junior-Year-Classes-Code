@@ -1,0 +1,41 @@
+---
+title: "Practice"
+format: pdf
+editor: visual
+---
+
+```{r}
+#this is called a chunk it runs actual code
+4 + 5
+6/12
+```
+
+```{r}
+library(Stat2Data)
+#vector of favorite numbers
+fav_num <- c(11, 12, 21, 88, 15, 7, 17)
+#average of favorite numbers
+mean(fav_num)
+str(fav_num)
+#shows stucture and type of data
+fav_color <- c("blue", "purple", "purple", "red", "green", "blue", "blue")
+#categorical varraibles
+str(fav_color)
+fav_color_factor <- factor(fav_color, levels = c("purple", "red", "blue", "green"))
+fav_color_factor
+#creating our first data frame
+our_favs <- data.frame(our_numbers = fav_num,
+                       our_colors = fav_color_factor)
+our_favs$our_numbers
+# to get the row of our_numbers
+our_favs [4,1]
+#fourth persons favorite number
+# a through z to start the name of a data set (special characters/ numbers don't work)
+data (Marathon)
+head (Marathon)
+#to view overveiw of data
+
+```
+ Must have all code in this quarto document (the r doc won't communicate)
+library stat2data and tidyverse EVERY TIME you open a new document
+

@@ -1,0 +1,249 @@
+---
+title: "SDS 291: Homework 4"
+author: "Ella Sommerfeld"
+date: "Due Date: October 20, 2023"
+format: 
+  pdf:
+    geometry: 
+      - left=1in
+      - right=1in
+      - top=1in
+      - bottom=1in
+---
+
+```{r}
+#| include: false
+
+library(tidyverse)
+library(Stat2Data)
+```
+
+
+# Q1 (S2 2.9) Interpreting the size of $R^2$
+
+(a) Does a high value of $R^2$, say 0.90 or 0.95, indicate that a linear relationship is the best possible model for the data? Explain.
+
+A high value of $R^2$ does not indicate that a linear relationship is the best model. An $R^2$ value tells you what proportion of y is explained by x but it is not a hard number that tells you yes the model is good or no the model is bad. $R^2$ depends a lot on the context of the problem.
+
+(b) Does a low value of $R^2$, say 0.20 or 0.30, indicate that some relationship other than linear would be the best model for the data? Explain.
+
+A low value of $R^2$ does not indicate that a linear relationship is not the best model. An $R^2$ value tells you what proportion of y is explained by x but it is not a hard number that tells you yes the model is good or no the model is bad. Again, $R^2$ depends a lot on the context of the problem.
+
+# Q2 (S2 2.22) Partitioning variability
+
+Suppose we fit the regression of some outcome, $Y$, on a single predictor $x$. We find that the sum of squares for the regression model, $SSR$, is 38, the sum of squared errors, $SSE$, is 64, and the total sum of squares, $SST$, is 102. Calculate and interpret the value of $R^2$.
+
+```{r}
+#R^2 = SSR/ SST
+38/102
+```
+
+$R^2$ is equal to 0.373. This means that 37.3% of the variation in the y variable can be explained by the x variable.
+
+# Q3 (S2 2.35) Moth eggs
+
+Researchers were interested in looking for an association between body size (`BodyMass` after taking the natural log of the measurement in grams) and the number of eggs produced by a moth. `BodyMass` and the number of eggs present for 39 moths are in the dataset *MothEggs* in the Stat2Data package.
+
+(a) Fit a linear regression model for predicting `Eggs` from `BodyMass`. What is the equation of the fitted regression line?
+
+```{r}
+#get data
+data("MothEggs")
+Motheggs <- data("MothEggs")
+#run lm
+lm_motheggs <- lm(Eggs ~ I(log(BodyMass)), data= MothEggs)
+summary(lm_motheggs)
+```
+
+$\widehat{y} = 94.69 + 126.21log(x)$
+Where $\widehat{y}$ is the number of eggs a moth lays and x is the body mass of a moth.
+
+(b) Remove the moth that had no eggs from the dataset and refit the regression line from part (a). What is the equation for the fitted regression line now?
+
+```{r}
+#filter data
+NMotheggs <- MothEggs |>
+  filter(Eggs > 0)
+#run lm
+lm_Nmotheggs <- lm(Eggs ~ I(log(BodyMass)), data= NMotheggs)
+summary(lm_Nmotheggs)
+```
+
+$\widehat{y} = 98.35 + 122.26log(x)$
+Where $\widehat{y}$ is the number of eggs a moth lays and x is the body mass of a moth.
+
+(c) Prepare appropriate residual plots for your regression model from part (b) and comment on whether or not the linearity, normality, and equal variance conditions for inference are met.
+
+```{r}
+   # extract resid
+   resid_mothegg <- data.frame(residuals = lm_Nmotheggs$residuals,
+   fitted = lm_Nmotheggs$fitted.values)
+   # create resid plot
+   resid_mothegg |> ggplot(aes(x = fitted, y = residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("Fitted Values") + ylab("Residuals") + theme_bw(12)
+```
+
+```{r}
+#qq plot
+qqnorm(resid(lm_Nmotheggs)) 
+qqline(resid(lm_Nmotheggs))
+```
+
+The linearity condition is met as there seems to be no clear trend in the residuals data. However, equal variance seems to be violated as the model is better at predicting smaller values than larger ones. The normality condition is met as the the points seem to follow the qq plot line relatively well.
+
+(d) Compare the estimated slope both with and without the moth with no eggs. When you make this comparison, consider both the point estimates that you obtained for the slope as well as the corresponding confidence intervals and statistical significance.
+
+```{r}
+#confidence intervals 
+confint(lm_motheggs, level = 0.95)
+confint(lm_Nmotheggs, level = 0.95)
+```
+
+The estimated slope for the data without the moth who laid zero eggs is 0.05 larger than the estimated slope for the data with the moth who laid zero eggs. The confidence interval for the slope is larger for the data with the moth who laid zero eggs compared to the data when that moth was removed. Additionally, both models have a statistical significance as their p-values are less than 0.05. 
+
+(e) Compare the percent variability in the number of eggs that is explained by the model both with and without the moth that had no eggs.
+
+The model with the moth who laid zero eggs has a $R^2$ value of 0.1539. Meaning 15.39% of the number of eggs laid by a moth can be explained by the body size of a moth. If we exclude the moth who laid zero eggs the $R^2$ value is 0.2279. So 22.79% of the number of eggs laid by a moth can be explained by the body size of a moth.
+
+# Q4 (Adapted from S2 3.2, 3.4, and 3.22) Breakfast cereals
+
+A regression model was fit to a sample of 36 breakfast cereals. The response variable is the number of calories per serving, \texttt{Calories}. The predictor variables are the grams of sugar per serving, \texttt{Sugar}, and the grams of fiber per serving, \texttt{Fiber}. The fitted regression model is $$\widehat{\texttt{Calories}} = 109.3 + 1.0 \left(\texttt{Sugar}\right) - 3.7\left(\texttt{Fiber}\right).$$
+
+(a) Interpret, in context, the intercept term as well as the coefficients for both \texttt{Sugar} and \texttt{Fiber}.
+
+When the amount of sugar and fiber in the cereal are equal to zero there are 109.3 calories on average. A one gram increase in sugar results in a 1 calorie increase in cereal on average, holding fiber constant. A one gram increase in fiber results in a 3.7 calorie increase in cereal on average, holding sugar constant.
+
+(b) How many calories would you predict for a breakfast cereal that had 1 gram of fiber and 11 grams of sugar per serving?
+
+```{r}
+109.3 + 1.0 * 11 - 3.7 * 1
+```
+
+There would be on average 116.6 calories.
+
+(c) Frosted Flakes is a breakfast cereal that has 1 gram of fiber and 11 grams of sugar per serving. It also has 110 calories per serving. Compute the residual for Frosted Flakes and explain what this value means.
+
+```{r}
+110- 116.6
+```
+
+The residual for Frosted Flakes is -6.6 meaning the model predicted the number of calories for this cereal to be 6.6 calories higher than the actual cereal.
+
+(d) Does the fitted regression model for number of calories per serving suggest that the amount of sugar has a weaker relationship with the number of calories than the amount of fiber? Explain why or why not.
+
+No it does not suggest that sugar has a weaker relationship with calories. It just means that sugar doesn't impact calories as much. This could be because one gram of sugar has less calories than one gram of fiber.
+
+(e) Suppose that the total sum of squares for the fitted regression model is $SST = 17190$ and that the error sum of squares is $SSE = 7840$. Calculate the $R^2$ for this model and interpret this value in the context of the setting.
+
+```{r}
+#R^2 = 1 - SSE/SST
+1- (7840/17190)
+```
+
+Our $R^2$ value is 0.5439. Meaning that a 54.39% change in calories can be explained by sugar and fiber content.
+
+(f) Using the sum of squares decomposition from (e), calculate the mean square error, $\widehat{\sigma}^2$, of the multiple regression model.
+
+```{r}
+sqrt(7840/(36-2))
+```
+
+$\widehat{\sigma}^2$ = 15.19
+
+# Q5 (S2 3.37) Diamond prices
+
+The dataset found in *Diamands* in the Stat2Data package has information on several variables for 351 diamonds. The quantitative variables measured are size (\texttt{Carat}), price (\texttt{PricePerCt} and \texttt{TotalPrice}), and the \texttt{Depth} of the cut. The categorical variables measures are \texttt{Color} and \texttt{Clarity}. A young couple are shopping for a diamond and are interested in learning more about how these gems are priced. They have heard about the four C's: carat, color, cut, and clarity. Now they want to see if there is any relationship between these diamond characteristics and the price.
+
+(a) Produce a scatterplot with \texttt{TotalPrice} on the $y$-axis and \texttt{Carat} on the $x$-axis. Write one to two sentences describing the plot and the relationship you observe.
+
+```{r}
+# load data
+library(Stat2Data)
+diamonds <- data("Diamonds")
+#scatterplot
+ggplot(
+  data = Diamonds,
+  mapping = aes(
+    x = Carat,
+    y= TotalPrice
+  )
+) +
+  geom_point()
+```
+
+There is a strong positive somewhat linear relationship between carat and total price of a diamond.
+
+(b) What is the fitted quadratic model using \texttt{Carat} to predict \texttt{TotalPrice}? (Please fit the model and then report the estimated regression equation.) What is the corresponding $R^2$ value?
+
+```{r}
+#linear regression
+lm_diamonds <- lm(TotalPrice ~ Carat + I(Carat^2), data = Diamonds)
+summary(lm_diamonds)
+```
+
+$\widehat{y} = -522.7 + 2386x + 4498(x)^2$
+The $R^2$ value is 0.925.
+
+(c) Use diagnostic plots to check the conditions of the model in part (b). Do the conditions appear to be met?
+
+```{r}
+   # extract resid
+   resid_diamonds <- data.frame(residuals = lm_diamonds$residuals,
+   fitted = lm_diamonds$fitted.values)
+   # create resid plot
+   resid_diamonds |> ggplot(aes(x = fitted, y = residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("Fitted Values") + ylab("Residuals") + theme_bw(12)
+```
+
+```{r}
+#qq plot
+qqnorm(resid(lm_diamonds)) 
+qqline(resid(lm_diamonds))
+```
+
+Linearity seems to be met as there is no clear trend in the residual plot. Equal variance is not met as the model is much better at predicting lower values than higher ones. Normality is not met as the tails of the plot are not along the QQ plot line. Finally independence is met as one diamonds carat should not effect another diamonds carat.
+
+(d) Fit the cubic model using \texttt{Carat} to predict \texttt{TotalPrice} and write the final fitted regression line. What is the corresponding $R^2$ value?
+
+```{r}
+lm_diamonds3 <- lm(TotalPrice ~ Carat + I(Carat^2)+ I(Carat^3), data = Diamonds)
+summary(lm_diamonds3)
+```
+
+$\widehat{y} = -723.4 + 2942x + 4078(x)^2+ 87.92(x)^3$
+The $R^2$ value is 0.926.
+
+(e) Use diagnostic plots to check the conditions of the model in part (d). Do the conditions appear to be met?
+
+```{r}
+ # extract resid
+   resid_diamonds3 <- data.frame(residuals = lm_diamonds3$residuals,
+   fitted = lm_diamonds3$fitted.values)
+   # create resid plot
+   resid_diamonds3 |> ggplot(aes(x = fitted, y = residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("Fitted Values") + ylab("Residuals") + theme_bw(12)
+```
+
+```{r}
+#qq plot
+qqnorm(resid(lm_diamonds)) 
+qqline(resid(lm_diamonds))
+```
+
+Linearity seems to be met as there is no clear trend in the residual plot. Equal variance is met as the model is equally good at predicting values. Normality is not met as the tails of the plot are pretty far off from the QQ plot line. Finally independence is met as one diamonds carat should not effect another diamonds carat.
+
+(f) Working with the quadratic model fit in part (c), what is the expected change in the total price of a diamond when comparing 2-carat diamonds to 1-carat diamonds?
+
+```{r}
+2386 + 4498*(2*1) - 4498
+```
+
+The expected change in the total price of a diamond when comparing 2-carat diamonds to 1-carat diamonds is $6884.
+
+(g) Using the quadratic model fit in part (c), what is the predicted cost of a diamond that is 0.75 carats?
+
+```{r}
+-522.7 + 2386*.75 + 4498*(.75)^2
+```
+
+On average a diamond that is 0.75 carats is $3796.93.

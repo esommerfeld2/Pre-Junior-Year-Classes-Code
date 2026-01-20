@@ -1,0 +1,15 @@
+@article{96d60219-fdce-3dd6-b45a-9a5e90698b3b,
+ ISSN = {19488327, 19488335},
+ URL = {http://www.jstor.org/stable/24907400},
+ abstract = {ABSTRACT With the increasing societal interest in climate change, health, accessibility, and liveability and subsequent policy aims to promote active transport modes over car usage, many scholars have investigated the relationship between weather and cycling. Existing studies, however, hardly address the effects of weather on cycling durations and often lack assessments of the combined effects of different meteorological variables and potential nonlinearity of these effects. Drawing on travel diary data from a panel study of 945 Greater Rotterdam respondents (the Netherlands), this paper investigates and compares the effects of different meteorological variables, singly aswell as combined, on cycling frequencies, cycling durations, and the exchange between cycling and other transport modes. Results show linear negative effects of precipitation sum and wind speed and nonlinear bell-shaped effects of thermal variables on cycling and opposite effects on car usage. Out of three thermal variables investigated,mean radiant temperature (radiant heat exchange between humans and the environment) and physiological equivalent temperature (an index combining the effects of air temperature, mean radiant temperature, air humidity, and wind speed) better explain cycling behavior than just air temperature. Optimum thermal conditions for cycling were found on days with maximum air temperatures around 24°C, mean radiant temperatures around 52°C, and physiological equivalent temperatures around 30°C. Policy and planning implications are highlighted that could reduce cyclists’ exposures to disadvantageous weather conditions such as heat, precipitation, and wind, at present and in a potentially changing climate.},
+ author = {Lars Böcker and Sofia Thorsson},
+ journal = {Weather, Climate, and Society},
+ number = {4},
+ pages = {468--481},
+ publisher = {American Meteorological Society},
+ title = {Integrated Weather Effects on Cycling Shares, Frequencies, and Durations in Rotterdam, the Netherlands},
+ urldate = {2023-12-05},
+ volume = {6},
+ year = {2014}
+}
+

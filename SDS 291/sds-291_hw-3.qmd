@@ -1,0 +1,273 @@
+---
+title: "SDS 291: Homework 3"
+author: "Ella Sommerfeld"
+date: "Due Date: October 6, 2023"
+format: 
+  pdf:
+    geometry: 
+      - left=1in
+      - right=1in
+      - top=1in
+      - bottom=1in
+---
+
+```{r}
+#| include: false
+
+library(tidyverse)
+library(Stat2Data)
+```
+
+
+# Q1 (SS 7.4): Formulating the regression model
+
+What is wrong with this formulation of the regression model: $Y_i = \beta_0 + \beta_1 x_i$?
+
+It has no error. If you are fitting a regression model to a sample their will always be some sort of error so this regression model should add an error term at the end of it in order to demonstrate that concept.
+
+# Q2 (S2 1.16) Glow worms.
+
+The paper "I'm Sexy and I Glow It: Female Ornamentation in a Nocturnal Capital Breeder" is about glow-worms. Female glow-worms attract males by glowing, and flying males search for females. The authors write, "We found brightness to correlate with female fecundity." The file **GlowWorms** has data on 26 female glow-worms captured in Finland. The variable `Lantern` is the size, in mm, of the part of the female abdomen that gloes. The variable `Eggs` in the number of eggs laid by the glow-worm.
+
+```{r}
+#| include: false
+
+# I am reading in this dataset for you here, but in future assignments where data is 
+# taken from our textbook, I will expect that you are able to load the data yourselves
+glow <- data("GlowWorms")
+```
+
+(a) Fit the regression of `Eggs` on `Lantern`. What is the fitted regression model? 
+
+```{r}
+#making the fitted regression model
+Glow_lm <- lm(Eggs ~ Lantern, data = GlowWorms)
+summary(Glow_lm)
+```
+
+$\widehat{y}_i = -8.977 + 7.325 x_i$
+Let $\widehat{y}_i$ equal the number of eggs produced by a glowworm and $x_i$ equal the length of the abdomen that glows.
+
+(b) Interpret the coefficient of `Lantern` in the context of this setting.
+
+The coefficient of Lantern is 7.325. That means that for every mm increase in abdomen length the number of eggs a female produces increases by 7.325 on average.
+
+(c) Suppose a glow-worm has a lantern size of 14 mm. What is the predicted number of eggs she will lay? 
+
+```{r}
+# lantern size = 14mm
+ -8.977 + 3.325 * 14
+```
+
+She is predicted to lay 37.573 eggs if she has a lantern size of 14 mm.
+
+# Q2 (SS 8.18): Chernobyl fallout.
+
+One of the most dangerous contaminants deposited over European countries following the Chernobyl accident of April 1987 was radioactive cesium. To study cesium transfer from contaminated soil to plants, researchers collected soil samples and samples of mushroom mycelia from 17 wooded locations in Umbria, Central Italy, from August 1986 to November 1989. Measured concentrations (in Bq/kg) of cesium in the soil and in the mushrooms are given in the dataset `chernobyl`:
+
+```{r}
+#| include: false
+# Note: you may need to first install the package Sleuth2 that contains this dataset
+# by typing the command install.packages("Sleuth2") directly into the R console and
+# hitting enter. You will only ever need to do this once.
+
+library(Sleuth2)
+chernobyl <- Sleuth2::ex0818
+```
+
+```{r}
+#| include: false
+chernobyl |> glimpse()
+```
+
+(a) Construct a scatterplot with cesium concentration in mushrooms on the $y$-axis and cesium concentration in the soil on the $x$-axis.
+
+```{r}
+#scatterplot
+ggplot(
+  data = chernobyl,
+  mapping = aes(
+    x = Soil,
+    y= Mushroom
+  )
+) +
+  geom_point()
+```
+
+(b) Fit the corresponding simple linear regression line and write down the equation for the fitted regression line.
+
+```{r}
+lm_chernobyl <- lm(Mushroom ~ Soil, data = chernobyl)
+summary(lm_chernobyl)
+```
+
+$\widehat{y}_i = 16.73 + 0.096 x_i$
+Let $y_i$ equal the amount of cesium in mushrooms and let $x_i$ equal the amount of cesium in the soil.
+
+(c) The seventeenth observation in the `chernobyl` dataset is an _outlier_: the cesium concentrations in both the soil and the mushroom are unusual relative to the rest of the sample. Refit the regression line excluding the seventeenth observation and write down the new fitted regression line.
+
+```{r}
+Noout_c <- chernobyl |>
+  filter(Mushroom < 190)
+lm_Noout_c <- lm(Mushroom ~ Soil, data = Noout_c)
+summary(lm_Noout_c)
+```
+
+$\widehat{y}_i = 43.877 -0.0369 x_i$
+Let $y_i$ equal the amount of cesium in mushrooms and let $x_i$ equal the amount of cesium in the soil.
+
+(d) What are your conclusions? Make sure to compare the conclusions that you made with and without the outlying observation included.
+
+With the outlier the p-value is 0.005 which is less than our alpha value of 0.05 therefore, the amount of cesium in the soil has a correlation to the amount of cesium in mushrooms in the same area. Without the outlier the p-vaule is 0.421 which is more than our alpha value of 0.05 therefore, the amount of cesium in the soil does not have a correlation to the amount of cesium in mushrooms in the same area.
+
+# Q3 (Adapted from S2 1.18, 1.21, and 2.15)
+
+The number of calories and number of grams of sugar per serving were measured for 36 breakfast cereals. The data are in the file **Cereal**. Suppose that we are interested in how sugar content varies as a function of the number of calories.
+
+```{r}
+#| include: false
+
+# I am reading in this dataset for you here, but in future assignments where data is 
+# taken from our textbook, I will expect that you are able to load the data yourselves
+cereal <- data("Cereal")
+```
+
+(a) Make a scatterplot describing this relationship and write one to two sentences commenting on what you see.
+
+```{r}
+#scatterplot
+ggplot(
+  data = Cereal,
+  mapping = aes(
+    x = Sugar,
+    y= Calories
+  )
+) +
+  geom_point()
+```
+
+The data is widely spread out in a very odd pattern. There seems to be a wide variety of sugar amount for one value of calories so their is a horizontal line of points in the middle of the graph. Overall their is a positive trend that looks somewhat linear.
+
+(b) Fit the linear regression line for predicting calories as a function of sugar content and write out the equation for your fitted regression line.
+
+```{r}
+lm_ceral <- lm(Calories ~ Sugar, data = Cereal)
+summary(lm_ceral)
+```
+
+$\widehat{y}_i = 87.43 + 2.481 x_i$
+Let $y_i$ equal the number of calories in the cereal and let $x_i$ equal the grams of sugar in the cereal.
+
+(c) How many calories would the fitted model predict for cereal that has 10 grams of sugar? 
+
+```{r}
+87.43 + 2.481 * 10
+```
+
+The model would predict the cereal has 112.24 calories for cereal that has 10 grams of sugar.
+
+(d) Cheerios has 110 calories but just 1 gram of sugar. What is the residual for this data point?
+
+```{r}
+87.43 + 2.481 * 1
+110- 89.911
+```
+
+The residual would be 20.089 calories for Cheerios.
+
+(e) Is there a statistically significant linear relationship between sugar content and calories? Report the hypotheses, test statistic, and $p$-value, along with your conclusion. Your conclusion should be phrased in the context of the problem.
+
+```{r}
+summary(lm_ceral)
+```
+
+The null hypothesis is that there is not a statistically significant linear relationship between sugar content in cereal and the calories in cereal. The alternative hypothesis is that there is a statistically significant linear relationship between sugar content in cereal and the calories in cereal. The test statistic is 3.507 and the $p$-value is 0.0013. As the $p$-value is less than our alpha value of 0.05 we reject the null hypothesis meaning there is a statistically significant linear relationship between sugar content and calories.
+
+(f) Find and interpret a 95% confidence interval for the slope of this regression model. Also explain what this slope coefficient means in the context of these data.
+
+```{r}
+confint(lm_ceral, level = 0.95)
+```
+
+We are 95% confident that that the true slope of the mean sugar content in cereal is between 1.043 grams and 3.918 grams. The slope coefficient means that for every 1 gram increase in sugar on average the calories in the cereal increase by 2.481 calories.
+
+(g) Assess the appropriateness of a linear regression model for the cereal data by checking each of the four technical conditions (assumptions) for simple linear regression, using appropriate residual plot(s) where needed. Write a short paragraph summarizing your thought process and conclusions for each of the assumptions. 
+
+```{r}
+   # Extracting the residuals and fitted values from the regression model
+   resid_cereal <- data.frame(residuals = lm_ceral$residuals,
+   fitted = lm_ceral$fitted.values)
+   # Creating a residual plot with fitted values on the x-axis
+   resid_cereal |> ggplot(aes(x = fitted, y = residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("Fitted Values") + ylab("Residuals") + theme_bw(12)
+
+```
+
+```{r}
+qqnorm(resid(lm_ceral)) 
+qqline(resid(lm_ceral))
+
+```
+
+The residual plot has an equal amount of values above and below the line and their is no clear trend in the data meaning the linearity condition is met. There is no cluster of data points showing that the model works better for lower or higher sugar content values so the equal variance condition is met. Additionally the sugar content of one cereal should not effect the sugar content of another cereal so all points can be assumed to be independent. Finally the data points do not follow the Normal Q-Q Plot line so the normality condition is violated. 
+
+# Q4 (S2 2.10): Effects on a prediction interval.
+
+Describe the effect (if any) on the width (difference between the upper and lower endpoints) of a prediction interval if all else remains the same except the following. Please justify your response by citing some change that you anticipate to the reference distribution for calculating $t^*(1-\alpha/2)$ or the formula for the standard error of the new predicted value.
+
+(a) The sample size is increased.
+
+If n, the sample size, increases in the standard error formula which is $\frac{\sigma}{\sqrt n}$ will output a number that is smaller than before. This will shrink the width of the interval as the interval's width is based on a certain number of standard errors and the standard error is now smaller.
+
+(b) The variability in the values of the predictor variable increases.
+
+If the variability in the values increases there will be more error as the values are no longer grouped closer together. This would cause the interval to expand. This is due to the standard error term increasing.
+
+(c) The variability in the values of the response variable (for a particular fixed value of the predictor variable) increases.
+
+The error once again increases and the interval expands. As increased variability will impact the standard error, increasing it, causing an expansion of the interval.
+
+(d) The value of interest for the predictor variable moves further from the mean value of the predictor variable.
+
+There is no change in how wide the interval is, the interval is just centered around a different point. The value of interst just shows where we want to center the interval it does not impact t or our standard error.
+
+# Q5 (SS 8.20): Election fraud.
+
+In a special election to fill a Pennsylvania State Senate seat in 1993, the Democrat, William Stinson, received 19,127 machine-counted votes and the Republican, Bruce Marks, received 19,691. In addition, however, there were 1,391 absentee ballots for Sinson and 366 absentee ballots fro Marks, so that the total tally showed Stinson the winner by 461 votes. The large disparity between the machine-counted and absentee ballots, and the resulting reversal of the outcome due to the absentee ballots caused some concern about possible illegal influence on the absentee votes. To see whether the discrepancy in absentee votes was larger than could be explained by chance, an econometrician considered the data shown below:
+
+```{r}
+election <- Sleuth2::ex0820
+election |> glimpse()
+```
+
+The `Absentee` column contains the number of Democratic minus Republican votes cast via absentee ballots and the `Machines` column contains the number of Democratic minus Republican votes cast via voting machine, recorded across 21 elections in Philadelphia's senatorial districts over the previous 10 years.
+
+(a) Fit the regression of absentee count on machine count and write out the fitted regression line. Calculate a 95% prediction interval for an election with a net difference of -564 votes on the machine ballot count. Where does the actual 1993 election result (with `absentee` = 1025 and `machine` = -564) fall relative to this interval? Does this provide some information about the unusualness of the discrepancy between the two counts in 1993?
+
+```{r}
+lm_election <- lm(Absentee ~ Machines, data= election)
+summary(lm_election)
+predict(lm_election, newdata = data.frame(Machines = -564), interval = "prediction", level = 0.95)
+```
+
+$\widehat{y}_i = -100.3 + 0.127 x_i$
+Let $\widehat{y}_i$ equal Absentee votes where democratic votes - republican votes, and let $x_i$ equal Machine votes where democratic votes- republican votes.
+The 95% prediction interval for -564 votes is between -924.6 votes and 581.2 votes. The actual 1993 election result falls outside of this interval as absentee in that election equaled 1025 votes. It tells us the 1993 election was highly unusual as we would have expected a lot less absentee votes than we received. 
+
+(b) Is there any problem with using the normal simple linear regression model for the purpose intended? (e.g., do the modeling assumptions appear to be met? do we have sufficient data about elections like the one in 1993?)
+
+```{r}
+   # Extracting the residuals and fitted values from the regression model
+   resid_elec <- data.frame(residuals = lm_election$residuals,
+   fitted = lm_election$fitted.values)
+   # Creating a residual plot with fitted values on the x-axis
+   resid_elec |> ggplot(aes(x = fitted, y = residuals)) + geom_point() + geom_hline(yintercept = 0, col = "red") +
+xlab("Fitted Values") + ylab("Residuals") + theme_bw(12)
+```
+
+```{r}
+qqnorm(resid(lm_election)) 
+qqline(resid(lm_election))
+```
+
+The linearity assumption appears to be violated as it looks like there is a sine curve in the residual plot. The equal variance assumption does not appear to be completely violated as the points are predicted better for lower values than higher values. The normal Q-Q Plot looks okay for the sample size. The lines mostly follow the line. The independence also seems to be okay as one absentee vote shouldn't effect the others. Overall, due to the sine curve in the residual plot the conditions are violated.

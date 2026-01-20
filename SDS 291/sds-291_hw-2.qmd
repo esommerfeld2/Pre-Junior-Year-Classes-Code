@@ -1,0 +1,139 @@
+---
+title: "SDS 291: Homework 2"
+author: "Ella Sommerfeld"
+date: "Due Date: September 22, 2023"
+format: 
+  pdf:
+    geometry: 
+      - left=1in
+      - right=1in
+      - top=1in
+      - bottom=1in
+---
+
+```{r}
+#| include: false
+
+library(tidyverse)
+library(dplyr)
+```
+
+
+# Q1 (Adapted from SS 2.1): Formulating hypotheses.
+
+When conducting the two-sample t-test to compare the mean humerus length of sparrows that survived versus perished in the 1898 winter storm, we took the null hypothesis to be $\mu_1 - \mu_2 = 0$. What is wrong with using the hypothesis that $\bar{y}_1 - \bar{y}_2 = 0$?
+
+The hypothesis $\bar{y}_1 - \bar{y}_2 = 0$ is related to the sample means of the population. The point of a statistical model is to create a model that applies to the population. So we don't want to create a hypothesis related to the sample we want to hypothesize on the population. Therefore, we would use variables that relate to population like $\mu_1$ instead of variables that relate to the sample like $\bar{y}_1$.
+
+# Q2 (KS Chapter 2, E.1): Sample size and statistical significance.
+
+Assume you are conducting a $t$-test to determine if there is a difference between two means. You have the following summary statistics: $\bar{y}_1 = 10$, $\bar{y}_2 = 20$, and $s_1 = s_2 = 10$. Without completing the hypothesis tests, explain why $n_1 = n_2 = 100$ would result in a smaller p-value than $n_1 = n_2 = 16$.
+
+This is due to the central limit theorem. It states that the larger the sample size (n) the smaller the variance. A smaller variance means that the data is more compact therefore when calculating a p-value that p-value is smaller. So, a larger sample size like 100 would result in a smaller p-value than a sample with a size of 16.
+
+# Q3 (Adapted from 0.26): Marathon training---short versus long run.
+
+Training records for a marathon runner are provided in the **Marathon** data file, loaded for you below:
+
+```{r marathon-data}
+# Load datasets for the STAT2 textbook
+library(Stat2Data) 
+
+# Load the marathon dataset
+data(Marathon)
+
+# Overview of the marathon data 
+Marathon |> glimpse()
+```
+
+The date, miles run, time (in minutes:seconds:hundredths) and running pace (in minutes:seconds:hundredths per mile) are given for a five-year period. The time and pace have also been converted to decimal minutes (stored in _TimeMin_ and _PaceMin_, respectively). We will use two-sample t-tests to investigate whether a runner has a tendency to go faster on short runs (5 or less hours) than long runs. The variable _Short_ in the dataset is coded with 1 for short runs and 0 for long runs. Assume that the data for this runner is independent over time, and that the data can be viewed as a sample for runners of a similar age and ability level.
+
+(a) How many runs are logged in this particular dataset? Of these runs, how many were considered short runs and how many were considered long runs?
+
+There are 1,127 runs logged in this dataset. There are 447 short runs and 680 long runs.
+
+```{r}
+Marathon |> group_by(Short) |> count()
+
+```
+
+
+(b) Is there any missing data in the relevant variables for this analysis: _Short_ and _PaceMin_? If so, comment on the number of observations that have missing data and then use the `filter()` function to create a new dataframe that omits these observations.
+
+Yes, one observation has missing data.
+```{r}
+Marathon|>filter(!is.na(PaceMin))
+```
+
+(c) Use basic exploratory data analysis tools (e.g., statistics summarizing center and spread, data visualizations like histograms and boxplots) to compare run paces on short runs versus long runs. Write a short (3--5 sentence) paragraph summarizing what you observe; this paragraph should make three comparative statements that reference your summary statistics and data visualizations.
+
+```{r}
+Marathon$Short <- as.factor(Marathon$Short)
+Marathon |> ggplot(aes(x = Short, y = PaceMin)) + geom_boxplot() +
+geom_jitter(alpha = 0.2) + coord_flip()
+
+Marathon |> group_by(Short) |>
+  summarize(n = n(), 
+          hgt.q1 = quantile(PaceMin, 0.25,na.rm = T),
+          hgt.median = median(PaceMin, na.rm = T),
+          hgt.q3 = quantile(PaceMin, 0.75, na.rm = T),
+          hgt.max = max(PaceMin, na.rm = T),
+          hgt.var = var(PaceMin, na.rm = T),
+          hgt.sd = sd(PaceMin, na.rm = T))
+Marathon |> group_by(Short) |>
+  summarize(n = n(),
+            hgt.mean = mean(PaceMin, na.rm = T))
+Marathon |> ggplot(aes(x = PaceMin)) + geom_histogram(bins = 15) + facet_wrap(~Short)
+```
+
+Short runs have a smaller median of 7.90 minutes per mile compared to longer runs which have a median of 8.07 miles per minute, so shorter runs tend to have faster paces. Longer runs have a larger mean of 8.16 minutes per mile compared to shorter runs which have a mean of 7.96 minutes per mile, so on average longer runs tend to have a slower pace. The data sets are both skewed right. Longer runs and shorter runs have the same interquartile range.
+
+(d) Do the assumptions for a two-sample t-test with equal variances appear to be met? Focus specifically on the assumptions that i) the population variances are the same for short and long runs and ii) the error terms follow a Normal distribution.\footnote{Slight violations of assumptions are (usually) unimportant, and the decision of what amounts to an ``important'' violation is often down to individual judgement and experience. For now, we'll note that violations of the equal variance assumption generally have more dire consequences than violations of the Normality assumption, and that in either case we'll proceed with a t-test for the rest of this problem.}
+
+The population variances are not the same, however, they are 0.236 and 0.229 which means they are similar. So we can say this term is met. Additionally the data is approximately normally distributed with a slight skew to the right. So again this assumption is met. In the problem it states that we should "assume that the data for this runner is independent over time," meaning that condition is met. Additionally the error terms are additive and on average are equal to zero.
+
+(e) Conduct the two-sample t-test with equal variances for testing the hypotheses
+$$ H_0: \mu_S = \mu_L \quad \text{vs}. \quad H_A: \mu_S \neq \mu_L,$$
+where $\mu_S$ is the population mean pace on short runs and $\mu_L$ is the population mean pace on long runs. Interpret the t-statistic for this test, and then use the resulting $p$-value to draw a conclusion (assuming a significance level of $\alpha = 0.05$). Your conclusion should be stated in the context of this particular application, i.e., should not use words such as "null" or "alternative" hypothesis, but rather should interpret what the hypothesis test suggests about the mean running pace on short and long runs. 
+
+```{r}
+t.test(PaceMin ~ Short, data = Marathon, var.equal = TRUE)
+```
+
+As the t-statistic for this test is large, at 6.6797, there is a significant difference in pace between short runs and long runs. As alpha = 0.05 and our p-value of 3.83e-11 is less than alpha we reject $ H_0: \mu_S = \mu_L$. This means that shorter runs have a statistically significant difference in pace compared to long runs. The shorter runs are on average at a faster pace than longer runs.
+
+(f) Use the confidence interval computed in part (e) to compare the mean running pace on each type of run. Do not use the work "difference" in your interpretation, instead use directional words like "faster" or "slower".
+
+We are 95% confident that the true mean pace for long runs is between 0.139 minutes per mile and 0.254 minutes per mile slower than the true mean pace for short runs.
+
+(g) What is one other explanatory variable (that is associated with both run length and running pace, but that is not a downstream consequence of run length) that might explain the association you see?
+
+The experience of the runner. As he gets more experience he can run farther distances. Those would be at a slower pace because he has never run that far before. As for the shorter runs being smaller, as he gets more experience he can run faster. So he could have more experience running shorter distances, thus having a faster pace, and is new to longer distances thus having a slower pace for longer runs.
+
+# Q4: Marathon training, redux.
+
+A friend of yours suggests analyzing the marathon training data with a simple linear regression line instead! 
+
+(a) Let running pace to be the response variable and type of run (short versus long) be the explanatory variable. Write down the form of the population regression model.
+
+Let Y be running pace and X be an indicator for whether the run is short or long.
+$$Y_i = \beta_0 + \beta_1 x_i +\epsilon_i$$
+
+(b) Use `lm()` to fit this model to the available sample data. Then, write down the fitted regression line.
+
+```{r}
+lm <- lm(PaceMin ~ Short, data= Marathon)
+summary(lm)
+```
+
+Y= 8.158 + -0.196(x) 
+Let Y be running pace and X be an indicator for whether the run is short or long.
+
+(c) Use R to calculate the t-statistic and $p$-value for the hypothesis test $H_0: \beta_1 = 0$ vs. $H_A: \beta_1 \neq 0$. In addition, construct a 95\% confidence interval for $\beta_1$. Based on these statistics, can you conclude that the coefficient $\beta_1$ is significantly different from zero?
+
+Yes the coefficient is statistically significantly different from zero as the p-value is 3.83e-11, which is less than alpha, meaning that we reject the null hypothesis. This means that running pace for longer runs is statistically significantly different from short runs running pace. Additionally the 95% confidence interval confirms that the two data sets are different as it does not include the value 0.
+
+(d) Identify as many equivalences as you can between the t-test analysis (and underlying model) in Question 3 and the test of $\beta_1$ (and associated linear regression model) in Question 4.
+
+They both have the same p-value and the test statistic is the same expect the linear regression statistic is negative. The confidence intervals both say the same thing, that the two means are statistically different. The tests both come to the same conclusion. 
+

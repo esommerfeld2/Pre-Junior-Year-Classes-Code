@@ -1,0 +1,352 @@
+---
+title: "SDS 291: In-Class R Activity 5"
+author: "Ella Sommerfeld"
+date: "Due Date: Never"
+format: 
+  pdf:
+    geometry: 
+      - left=1in
+      - right=1in
+      - top=1in
+      - bottom=1in
+---
+
+::: {.callout-note}
+
+## Instructions
+
+In this activity, we will explore the process of building and selecting a "final" multiple regression model for analysis. In particular, we will consider the R functions and data analysis tools necessary to:
+
+* characterize the degree of multicollinearity present in the model;
+* calculate model performance metrics such as the adjusted $R^2$, Mallow's C$_p$, and AIC; and
+* conduct forward, backward, and stepwise selection.
+
+Please insert your name into the author line in the preamble of this document. Then go through the document, reading the text, trying out the code for yourself, and answering the bolded/italicized questions. You are encouraged to collaborate in groups to work on the lab. Remember all code should be in chunks, sections labeled with headings, and text written in white space.
+:::
+
+```{r}
+#| eval: false
+# Unpacking our tools and equipment
+library(tidyverse)
+library(broom)
+library(Stat2Data)
+
+# If you do not already have the following packages installed, you may need to 
+# first type install.packages(olsrr), install.packages(patchwork), and 
+# install.packages(car) directly into the R console. 
+# You will only ever need to do so once.
+library(olsrr) 
+library(patchwork)
+
+```
+
+## Multicollinearity
+
+Download the `mult-reg-1.csv` and `mult-reg-2.csv` datasets from Moodle and read them into R. In order to do so, you will need to replace the underscores below with the correct file path for the downloaded .csv files and then change `eval: false` to `eval: true`. 
+
+```{r}
+#| eval: false
+
+# Reading in the datasets
+mult_1 <- read.csv("multi-reg-1.csv")
+mult_2 <- read.csv("multi-reg-2.csv")
+```
+
+For each of these two datasets, fit the linear regression of $Y$ on the four available predictors, $$E[Y | x_1, x_2, x_3, x_4] = \beta_0 + \beta_1 x_1 + \beta_2 x_2 + \beta_3 x_3 + \beta_4 x_4.$$
+
+#### Question 1: Write down the fitted regression equation from each of the datasets. Which predictor terms are statistically significant at the $\alpha = 0.05$ level?
+
+```{r}
+#| eval: false
+lm_mult_1 <- lm(y ~ x1+ x2 +x3 + x4, data= mult_1)
+summary(lm_mult_1)
+
+lm_mult_2 <- lm(y ~ x1 + x2 + x3 + x4, data= mult_2)
+summary(lm_mult_2)
+```
+For mult_1: x1, x2, and x3 are significant at the 0.05 level.
+For mult_2: x2, is the only variable significant at the 0.05 level.
+
+In both of these datasets, the true mean function, i.e., the population regression equation used to generate the data, was exactly the same: $E[Y | x_1, x_2, x_3, x_4] = \beta_0 + \beta_1 x_1 + \beta_2 x_2$.  The two datasets varied only in the degree of *correlation* between the four predictors---in particular between the variables $x_1$ and $x_3$ as well as the variables $x_2$ and $x_4$. 
+
+The following code (which you are not responsible for) investigates the impact of this correlation on the mean, variance, and sampling distribution of $\widehat{\beta}_1$ and $\widehat{\beta}_3$, the estimated slopes for $x_1$ and $x_3$, respectively. 
+
+#### Question 2: Set `eval: true` at the top of the following code chunk and then run the code contained inside it. Write two to three sentences describing what you observe. In particular, how do the mean and standard deviation of $\widehat{\beta}_1$ differ between the two datasets? How does the sampling distribution of $\widehat{\beta}_1$ change as the correlation between $x_1$ and $x_3$ increases?
+
+
+```{r}
+#| eval: false
+
+# Generating the sampling distributions of beta_1 and beta_3 from the two populations
+set.seed(11162023)
+beta1_s1 <- beta1_s2 <- rep(NA, 1000)
+beta3_s1 <- beta3_s2 <- rep(NA, 1000)
+for (i in 1:1000){
+  # Sample 1:
+  y_s1 <- rnorm(100, 1 + mult_1$x1 + mult_1$x2, 1)
+  fit_s1 <- lm(y_s1 ~ x1 + x2 + x3 + x4, data = mult_1)
+  beta1_s1[i] <- coef(fit_s1)[2]
+  beta3_s1[i] <- coef(fit_s1)[4]
+  
+  # Sample 2:
+  y_s2 <- rnorm(100, 1 + mult_2$x1 + mult_2$x2, 1)
+  fit_s2 <- lm(y_s2 ~ x1 + x2 + x3 + x4, data = mult_2)
+  beta1_s2[i] <- coef(fit_s2)[2]
+  beta3_s2[i] <- coef(fit_s2)[4]
+}
+
+# Comparing the means of the sampling distributions for beta_1
+mean(beta1_s1); mean(beta1_s2)
+
+# Comparing the standard deviations of the sampling distributions for beta_1
+sd(beta1_s1); sd(beta1_s2); var(beta1_s2)/var(beta1_s1)
+
+# Comparing the shape of the sampling distribution for beta_1
+beta_1 <- data.frame(beta = c(beta1_s1, beta1_s2), pop = rep(c("1", "2"), each = 1000))
+beta_1 |> ggplot(aes(x = beta, fill = pop, group = pop)) + geom_density(alpha = 0.3) + 
+  xlab("Beta_1") + ylab("Density") + theme_bw() + scale_fill_discrete(name = "Sample")
+```
+
+#### Question 3: Set `eval: true` at the top of the following code chunk and then run the code contained inside it. Write two to three sentences describing what you observe. In particular, how do the mean and standard deviation of $\widehat{\beta}_3$ differ between the two datasets? How does the sampling distribution of $\widehat{\beta}_3$ change as the correlation between $x_1$ and $x_3$ increases?
+
+
+```{r}
+#| eval: false
+
+# Comparing the means of the sampling distributions for beta_1
+mean(beta3_s1); mean(beta3_s2)
+
+# Comparing the standard deviations of the sampling distributions for beta_1
+sd(beta3_s1); sd(beta3_s2); var(beta3_s2)/var(beta3_s1)
+
+# Comparing the shape of the sampling distribution for beta_1
+beta_3 <- data.frame(beta = c(beta3_s1, beta3_s2), pop = rep(c("1", "2"), each = 1000))
+beta_3 |> ggplot(aes(x = beta, fill = pop, group = pop)) + geom_density(alpha = 0.3) + 
+  xlab("Beta_1") + ylab("Density") + theme_bw() + scale_fill_discrete(name = "Sample")
+
+```
+
+#### Question 4: The following code explores the relationship between the estimated $\widehat{\beta}_1$ and $\widehat{\beta}_3$ in a particular dataset. (This relationship is partially what is captured by the covariance between the two terms!) Set `eval: true` at the top of the following code chunk and then run the code contained inside it. Write two to three sentences describing what you observe.
+
+```{r}
+#| eval: false
+
+sim_1_betas <- data.frame(b1 = beta1_s1, b3 = beta3_s1)
+sim_2_betas <- data.frame(b1 = beta1_s2, b3 = beta3_s2)
+
+p.1 <- sim_1_betas |> ggplot(aes(x = b1, y = b3)) + geom_point() + theme_bw() +
+  geom_abline(intercept = 1, slope = -1, col = "red") + xlab("Beta_1") + ylab("Beta_3")
+p.2 <- sim_2_betas |> ggplot(aes(x = b1, y = b3)) + geom_point() + theme_bw() + 
+  geom_abline(intercept = 1, slope = -1, col = "red") + xlab("Beta_1") + ylab("Beta_3")
+p.1 + p.2
+
+```
+
+#### Question 5: Calculate the pairwise correlation matrices for the data from both samples. What do you notice?
+
+#### Question 6: Calculate the variance inflation factor (VIF) for all variables in both models.
+
+## Automated Variable Selection Procedures
+
+So far in this course, we have treated linear regression and regression modeling as a static endeavor: we have assumed that we know exactly which covariates $x_1, \ldots , x_p$ to include in our model, and have then fit the regression model $$E[Y|x_1, \ldots, x_p] = \beta_0 + \beta_1 x_1 + \cdots + \beta_p x_p.$$
+We've then used this model to estimate associations and predict outcomes. 
+
+But it's worth asking ourselves:
+
+* Where did this initial model come from?
+* How did we decide that these were the most appropriate/important predictors to include?
+
+In practice we often have a moderate to large collection of candidate covariates, and we need to sort through these covariates to find the important predictors of our outcome. This process is known as variable selection or model building!
+
+To explore this process, we will use data on the first-year GPA (grade point average) for 219 college students. The potential predictors are:
+
+* `HSGPA`: the high school GPA
+* `SATV`: the verbal/critical reading SAT score
+* `SATM`: the math SAT score
+* `Male`: a binarized indicator of whether the student identifies as male (1) or not (0)
+* `HU`: number of credit hours earne din humanities courses in high school
+* `SS`: number of credit hours earned in social science courses in high school
+* `FirstGen`: indicator of whether the student is the first in their family to attend college (1) or not (0)
+* `White`: a binarized indicator of whether a student is white (1) or non-white (0)
+* `CollegeBound`: indicator of whether the student attended a high school at which $\geq 50$% of the student population intneded to go on to college (1) or not (0)
+
+The data are read into R and glimpsed below:
+
+```{r}
+#| eval: false
+# Reading in the data
+data("FirstYearGPA")
+gpa <- FirstYearGPA
+gpa |> glimpse()
+```
+
+### Calculating Metrics for Model Comparison in R
+
+If we want to go about choosing the "best" model among a collection of possible models that meet our objective, we first need to have an idea of what we mean by "best". There are many possible definitions, but we will focus on the $R^2$, Adjusted $R^2$, Mallow's C$_\text{p}$, and AIC.
+
+The code below demonstrates how to calculate these metrics for two possible regression models: the full model,
+\begin{align}
+E[\texttt{GPA}_i | x_i] &= \beta_0 + \beta_1\texttt{HSGPA}_i + \beta_2\texttt{SATV}_i + \beta_3\texttt{SATM}_i + \beta_4\texttt{Male}_i + \beta_5\texttt{HU}_i\\
+&{\color{white}=}+ \beta_6\texttt{SS}_i + \beta_7\texttt{FirstGen}_i + \beta_8\texttt{White}_i + \beta_9\texttt{CollegeBound}_i
+\end{align}
+and a simple linear regression model with only GPA,
+\begin{align}
+E[\texttt{GPA}_i | x_i] = \beta_0 + \beta_1\texttt{HSGPA}_i
+\end{align}
+
+#### Question 7: Which regression model would we prefer with respect to each of the four model metrics? In other words, if we were considering only the adjusted $R^2$, which of these two models would we select as the "better" model (and why)? What about a comparison using the Mallow's C$_\text{p}$? 
+
+```{r}
+#| eval: false
+
+full.model <- lm(GPA ~ HSGPA + HU + White + SATV + SATM + Male + SS + FirstGen + 
+                   CollegeBound, data = gpa)
+subset.model <- lm(GPA ~ HSGPA, data = gpa)
+
+# R^2 and Adjusted R^2
+#   Full Model
+summary(full.model)$r.squared
+summary(full.model)$adj.r.squared
+#   Simple Linear Regression Model
+summary(subset.model)$r.squared
+summary(subset.model)$adj.r.squared
+
+# Mallow's Cp
+#   Full Model
+ols_mallows_cp(full.model, full.model)
+#   Simple Linear Regression Model
+ols_mallows_cp(subset.model, full.model)
+
+# AIC
+#   Full Model
+AIC(full.model)
+#   Simple Linear Regression Model
+AIC(subset.model)
+```
+
+### Forward Selection
+
+One approach to constructing a "final" regression model from our array of predictors is **forward selection**. Beginning with the intercept-only model, we add one covariate at a time into our model, at each step selecting the covariate that has the smallest p-value (or that leads to the greatest increase in our model’s adjusted R2, or to the greatest decrease in our model’s BIC, etc.) from among all variables that meet a particular inclusion criterion.
+
+Suppose that our minimum criterion for inclusion in the multiple linear regression model is that, conditional on everything else currently in the model, the individual predictor is statistically significant at the $\alpha_1 = 0.15$ level. In other words, it must have an associated $p$-value of $\leq 0.15$. Then the following code implements the corresponding forward selection procedure:
+
+```{r}
+#| eval: false
+# Step 1: consider all univariate regresson models and select the most 
+# statistically significant predictor among all
+# predictors that meet the inclusion criterion (p < 0.15)
+mod.1 <- lm(GPA ~ HSGPA, data = gpa)
+mod.2 <- lm(GPA ~ SATV, data = gpa)
+mod.3 <- lm(GPA ~ SATM, data = gpa)
+mod.4 <- lm(GPA ~ Male, data = gpa)
+mod.5 <- lm(GPA ~ HU, data = gpa)
+mod.6 <- lm(GPA ~ SS, data = gpa)
+mod.7 <- lm(GPA ~ FirstGen, data = gpa)
+mod.8 <- lm(GPA ~ White, data = gpa)
+mod.9 <- lm(GPA ~ CollegeBound, data = gpa)
+
+# Result: HSGPA (high school GPA) enters the model
+
+# Step 2: consider all regression models with HSGPA and one other predictor term
+# and select the most statistically significant predictor among all remaining
+# predictors that meet the inclusion criterion (p < 0.15)
+mod.21 <- update(mod.1, . ~. + SATV)
+mod.22 <- update(mod.1, . ~. + SATM)
+mod.23 <- update(mod.1, . ~. + Male)
+mod.24 <- update(mod.1, . ~. + HU)
+mod.25 <- update(mod.1, . ~. + SS)
+mod.26 <- update(mod.1, . ~. + FirstGen)
+mod.27 <- update(mod.1, . ~. + White)
+mod.28 <- update(mod.1, . ~. + CollegeBound)
+
+# Result: HU (credit hours earned in humanities courses in high school) enters the model
+
+# Step 3: consider all regression models with HSGPA and HU alongside one other variable
+# and select the most statistically significant predictor among all
+# predictors that meet the inclusion criterion (p < 0.15)
+mod.31 <- update(mod.24, .~. + SATV)
+mod.32 <- update(mod.24, .~. + SATM)
+mod.33 <- update(mod.24, .~. + Male)
+mod.34 <- update(mod.24, .~. + SS)
+mod.35 <- update(mod.24, .~. + FirstGen)
+mod.36 <- update(mod.24, .~. + White)
+mod.37 <- update(mod.24, .~. + CollegeBound)
+
+# Result: White enters the model
+
+# Step 4: consider all regression models with HSGPA, HU, and White alongside 
+# one other variable and select the most statistically significant predictor 
+# among all predictors that meet the inclusion criterion (p < 0.15)
+mod.41 <- update(mod.36, .~. + SATV)
+mod.42 <- update(mod.36, .~. + SATM)
+mod.43 <- update(mod.36, .~. + Male)
+mod.44 <- update(mod.36, .~. + SS)
+mod.45 <- update(mod.36, .~. + FirstGen)
+mod.46 <- update(mod.36, .~. + CollegeBound)
+
+# Result: SATV enters the model
+
+# Step 5: consider all regression models with HSGPA, HU, White, and SATV 
+# alongside one other variable and select the most statistically significant 
+# predictor among all predictors that meet the inclusion criterion (p < 0.15)
+mod.51 <- update(mod.41, .~. + SATM)
+mod.52 <- update(mod.41, .~. + Male)
+mod.53 <- update(mod.41, .~. + SS)
+mod.54 <- update(mod.41, .~. + FirstGen)
+mod.55 <- update(mod.41, .~. + CollegeBound)
+
+# Result: No such predictors remain, so our forward selection algorithm ends
+
+# Final selected model
+gpa.lm <- lm(GPA ~ HSGPA + HU + White + SATV, data = gpa)
+```
+
+### Backward Elimination
+
+An alternative variable selection strategy, **backward elimination**, takes the opposite approach. Beginning with the full model, we remove one covariate at a time, at each step selecting the covariate that has the largest p-value (or that has the least impact on the model’s adjusted R2/BIC, etc.). We continue this process until all of the covariates remaining in the model meet some minimal requirement for inclusion, e.g., have a $p$-value below a particular significance threshold $\alpha_2$. 
+
+#### Question 8: The following code includes the first two steps of a backward elimination procedure with $\alpha_2 = 0.15$. Familiarize yourself with the code, and then complete the remaining steps of the backward elimination process. What is the final fitted regression model for first-year GPA using this variable selection process?
+
+```{r}
+#| eval: false
+# Step 1: Fit the full multiple linear regression line and, among all predictor 
+# terms that do not meet the criterion for retention in the model, eliminate the
+# one with the largest p-value
+summary(full.model)
+
+# Result: SATM removed from the model
+
+# Step 2: Fit the multiple linear regression line with this predictor removed. 
+# Then, among all predictor terms that do not meet the criterion for retention 
+# in the model, eliminate the one with the largest p-value
+back.1 <- update(full.model, .~. - SATM)
+summary(back.1)
+
+# Result: CollegeBound removed from the model
+```
+
+### Stepwise Selection
+
+Finally, **stepwise selection** combines elements of both forward selection and backward elimination, allowing us to either (1) remove covariates from our model that we had previously added in or (2) add back in covariates that we had previously eliminated from our model. We can use the `step()` function in R to automate this stepwise selection process; the `step()` function uses the AIC (rather than the p-value for individual coefficients) to characterize which models are "good" or "better" than others.
+
+#### Question 9: Set `echo: true` and run the code chunk below illustrating the automated stepwise selection process. You will notice that a large amount of text is printed to the screen. In your own words, explain what this text is conveying: what models are being compared or assessed at each step of the stepwise selection process, and what variables are being added or removed? Finally, write down the fitted equation for the final selected linear regression model.
+
+```{r}
+#| eval: false
+
+# Fitting the smallest model we wish to consider (the intercept only model) and
+# the largest model we wish to consider (the full regression model)
+intercept.only <- lm(GPA ~ 1, data = gpa)
+full.model <- lm(GPA ~ HSGPA + HU + White + SATV + SATM + Male + SS + FirstGen +
+                   CollegeBound, data = gpa)
+
+# Conducting the stepwise variable selection procedure 
+step(intercept.only, scope = list(lower = intercept.only, upper = full.model), 
+     direction="both")
+
+```
+
+::: {.callout-warning}
+
+As it turns out, the final set of predictors selected by our three variable selection algorithms is exactly the same! However, we should not that this is *not* guaranteed to happen!
+:::

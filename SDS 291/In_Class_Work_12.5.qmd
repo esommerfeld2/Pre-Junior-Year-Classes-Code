@@ -1,0 +1,39 @@
+---
+title: "In Class Practice 12/5"
+format: pdf
+editor: visual
+---
+
+```{r}
+library(Stat2Data)
+data("Titanic")
+```
+
+```{r}
+#Another way to clean data:
+Titantic <- Titanic[-which(Titanic$PClass == "*"),]
+#Means remove row (-) with * in it for PClass
+
+#What I did
+titanic <- na.omit(Titanic)
+lmtitanic <- glm(Survived ~ Age + PClass, data= titanic, family= "binomial")
+summary(lmtitanic)
+```
+
+##Intercept Interpertation The odds of surrvivng amoung those who are zero years old and in first class are $e^{2.03}$ , 7.64.
+
+##Slope Interpertation (Continous) A one year increase in age is associate with $e^{-0.039}$ 0.9622 times change in the odds of surivial. (($e^{-0.039}$ - 1) \* 1000) (4% decrease) holding passenger class constant (or amoung indivduas in the same class).
+
+##SlopeInterpertation (Categorical) Amoung passengers of the same age (holding age constant) the odds of surrviving the sinking are $e^{-1.15}$, 0.32 times (($e^{-1.15}$- 1) \*100) (are about 68% smaller) for those in second class compared to first class. Same for third class just different numbers!
+
+##Log(Odds in 2nd/ Odds in 3rd) Slope for 2nd- Slope for 3rd -1.15- -2.23= 1.09 $e^{1.09}$= 2.96 The odds of surrviving the titantic are 2.96 times higher for those in 2nd class than for those in 3rd class holding age constant. The odds are 196% greater for 2nd class than for 3rd class for surivial holding age constant.
+
+```{r}
+#Just to get a point estimate in log odds
+predict(lmtitanic, newdata = data.frame(Age = 30, PClass = "2nd"))
+
+#For odds ratio (auto exp it)
+predict(lmtitanic, newdata = data.frame(Age = 30, PClass = "2nd"), type= "response")
+```
+
+$e^{-0.267}$ = 0.4336
